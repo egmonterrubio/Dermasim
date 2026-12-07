@@ -10,7 +10,7 @@
  */
 import { writeFileSync } from "node:fs";
 import {
-  simular, parametros, flujoEstacionario, flujoModelo, resistencias, solubilidad, enDominio,
+  simular, parametros, flujoEstacionario, flujoModelo, resistencias, solubilidad, enDominio, FISIOLOGIA, type Fisiologia,
   MOLECULAS, GROSOR, NODOS,
 } from "../src/difusion.ts";
 import { fraccionLiberada, perfil, cubiertaValida, reservaCubierta, type Particula } from "../src/liberacion.ts";
@@ -594,15 +594,13 @@ const holdupCapsula = (frac: number) => reservaCubierta(particulaCon(frac));
  */
 const MOLS = MOLECULAS.filter(enDominio);
 const L_REF = GROSOR.dermis, KCL_REF = KCL;
-const jDe = (m: (typeof MOLS)[number], L: number, kcl: number) => {
-  const q = parametros(m);
-  return kpConDermisL(q, L, kcl) * q.cVehiculo * 1000;
-};
-function kpConDermisL(p: ReturnType<typeof parametros>, L: number, kcl: number): number {
-  const lambda = Math.sqrt(p.dAq / kcl);
-  const gDermis = (Math.sqrt(p.dAq * kcl) * Math.tanh(L / lambda)) / 1e4;
-  return 1 / (1 / p.kpSc + 1 / p.kpAq + 1 / gDermis);
-}
+/** La fisiología del barrido, que ahora entra al MISMO código que resuelve el modelo. */
+const fisiologiaCon = (L: number, kcl: number): Fisiologia => ({
+  grosor: { ...FISIOLOGIA.grosor, dermis: L },
+  depuracion: kcl,
+});
+const jDe = (m: (typeof MOLS)[number], L: number, kcl: number) =>
+  flujoModelo(parametros(m, fisiologiaCon(L, kcl)));
 const delta = (m: (typeof MOLS)[number], L: number, kcl: number) =>
   `${((jDe(m, L, kcl) / jDe(m, L_REF, KCL_REF) - 1) * 100).toFixed(1)} %`;
 
@@ -644,6 +642,38 @@ const sensibilidad = {
     };
   }),
 };
+
+// 16. El barrido, contra el solver. El análisis de sensibilidad usa la expresión analítica;
+//     esto comprueba que en los EXTREMOS del barrido —no solo en el centro, donde ya se
+//     comprobó— la malla da lo mismo. Si las dos cosas se separan, se nota aquí.
+{
+  const acc = peorCaso();
+  for (const m of MOLS) {
+    for (const [L, kcl] of [[100, 3], [2000, 3], [400, 0.324], [400, 5.04], [2000, 0.324]] as const) {
+      const fis = fisiologiaCon(L, kcl);
+      const r = simular(m, 480, 480, undefined, { fisiologia: fis });
+      const jNum = r.sistemica[480] - r.sistemica[479];
+      acc.ver(Math.abs(jNum / flujoModelo(parametros(m, fis)) - 1), `${m.id} ${L} µm, ${kcl} 1/h`);
+    }
+  }
+  pruebas.push({
+    id: "piel-barrido",
+    modelo: "piel",
+    pasa: fin(acc.valor) && acc.valor < 0.01,
+    es: {
+      que: "Flujo de la malla en los extremos del barrido de sensibilidad",
+      contra: "la expresión analítica con la misma fisiología",
+      medida: `error máximo ${pct(acc.valor, 2)} (${acc.etiqueta})`,
+      tolerancia: "menor que 1 %: con el dominio más profundo las 40 celdas de la dermis se quedan cortas",
+    },
+    en: {
+      que: "Mesh flux at the extremes of the sensitivity sweep",
+      contra: "the analytic expression with the same physiology",
+      medida: `largest error ${pct(acc.valor, 2)} (${acc.etiqueta})`,
+      tolerancia: "under 1 %: at the deepest domain the dermis's 40 cells start to run short",
+    },
+  });
+}
 
 /* ===================== Salida ===================== */
 

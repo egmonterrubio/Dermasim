@@ -1,7 +1,7 @@
 {
   "fecha": "2026-12-07",
   "nodo": "v22.23.5",
-  "total": 15,
+  "total": 16,
   "sensibilidad": {
     "referencia": {
       "L": 400,
@@ -195,7 +195,7 @@
       }
     ]
   },
-  "pasan": 15,
+  "pasan": 16,
   "pruebas": [
     {
       "id": "piel-estacionario",
@@ -450,6 +450,23 @@
         "contra": "the naive if (v > worst) pattern, which lets the NaN through and returns a finite maximum",
         "medida": "with the guard: NaN; without it: 0.002",
         "tolerancia": "the guard must poison the result; the naive pattern must fail this test"
+      }
+    },
+    {
+      "id": "piel-barrido",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Flujo de la malla en los extremos del barrido de sensibilidad",
+        "contra": "la expresión analítica con la misma fisiología",
+        "medida": "error máximo 0.22 % (ibuprofeno 2000 µm, 3 1/h)",
+        "tolerancia": "menor que 1 %: con el dominio más profundo las 40 celdas de la dermis se quedan cortas"
+      },
+      "en": {
+        "que": "Mesh flux at the extremes of the sensitivity sweep",
+        "contra": "the analytic expression with the same physiology",
+        "medida": "largest error 0.22 % (ibuprofeno 2000 µm, 3 1/h)",
+        "tolerancia": "under 1 %: at the deepest domain the dermis's 40 cells start to run short"
       }
     }
   ]

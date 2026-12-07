@@ -39,6 +39,19 @@ export type Molecula = { mw: number; logP: number };
  */
 export const DOMINIO = { mwMax: 1000, logPMin: -3, logPMax: 6 } as const;
 
+/**
+ * Constantes fisiológicas del modelo. Van como argumento, no fijas en el módulo, para que
+ * el análisis de sensibilidad corra EL SOLVER con cada combinación y no una fórmula
+ * analítica aparte: si no, mover la profundidad dérmica en el análisis no movía nada
+ * dentro del modelo transitorio y las dos cosas podían separarse sin que nadie lo notara.
+ */
+export type Fisiologia = {
+  /** Espesor de cada capa, µm */
+  grosor: { sc: number; ve: number; dermis: number };
+  /** Depuración capilar de primer orden en la dermis, 1/h */
+  depuracion: number;
+};
+
 export function enDominio({ mw, logP }: Molecula): boolean {
   return (
     Number.isFinite(mw) && Number.isFinite(logP) &&
@@ -63,9 +76,24 @@ export const NODOS = { sc: 30, ve: 20, dermis: 40 } as const;
 const DEPURACION_DERMIS = 3; // 1/h, retiro por capilares (primer orden)
 const UM_POR_CM = 1e4;
 
+/** Valores por omisión: los que usa la página. Ver la tabla de parámetros del README. */
+export const FISIOLOGIA: Fisiologia = {
+  grosor: { ...GROSOR },
+  depuracion: DEPURACION_DERMIS,
+};
+
+function exigirFisiologia(f: Fisiologia): void {
+  for (const k of ["sc", "ve", "dermis"] as const) {
+    exigir(Number.isFinite(f.grosor[k]) && f.grosor[k] > 0, `grosor.${k} debe ser finito y positivo (recibido ${f.grosor[k]})`);
+  }
+  exigir(Number.isFinite(f.depuracion) && f.depuracion > 0, `la depuración debe ser finita y positiva (recibido ${f.depuracion})`);
+}
+
 export type Parametros = {
   /** false cuando la molécula queda fuera del dominio de la correlación: ver DOMINIO */
   enDominio: boolean;
+  /** La fisiología con la que se calcularon estos parámetros */
+  fisiologia: Fisiologia;
   kpSc: number;    // cm/h, Potts–Guy
   kpAq: number;    // cm/h, capas acuosas
   kpTotal: number; // cm/h, en serie
@@ -86,20 +114,21 @@ export function solubilidad(m: Molecula): number {
   return 10 ** (0.5 - m.logP) * m.mw;
 }
 
-export function parametros(m: Molecula): Parametros {
+export function parametros(m: Molecula, fisiologia: Fisiologia = FISIOLOGIA): Parametros {
   exigirMolecula(m);
+  exigirFisiologia(fisiologia);
   const { mw, logP } = m;
   const kpSc = 10 ** (-2.7 + 0.71 * logP - 0.0061 * mw);
   const kpAq = 2.5 / Math.sqrt(mw);
   const kpTotal = 1 / (1 / kpSc + 1 / kpAq);
   const kSc = 10 ** (0.7 * logP);
   // kp = K·D/h  →  D = kp·h/K   (kp en µm/h)
-  const dSc = (kpSc * UM_POR_CM * GROSOR.sc) / kSc;
-  const dAq = kpAq * UM_POR_CM * GROSOR.ve; // K = 1 en capas acuosas
-  const latencia = GROSOR.sc ** 2 / (6 * dSc);
+  const dSc = (kpSc * UM_POR_CM * fisiologia.grosor.sc) / kSc;
+  const dAq = kpAq * UM_POR_CM * fisiologia.grosor.ve; // K = 1 en capas acuosas
+  const latencia = fisiologia.grosor.sc ** 2 / (6 * dSc);
   const sol = solubilidad({ mw, logP });
   const cVehiculo = Math.min(CONC_NOMINAL, sol);
-  return { enDominio: enDominio(m), kpSc, kpAq, kpTotal, kSc, dSc, dAq, latencia, cVehiculo, saturado: sol < CONC_NOMINAL };
+  return { enDominio: enDominio(m), fisiologia, kpSc, kpAq, kpTotal, kSc, dSc, dAq, latencia, cVehiculo, saturado: sol < CONC_NOMINAL };
 }
 
 /**
@@ -119,8 +148,9 @@ export function flujoEstacionario(p: Parametros, concMgMl = p.cVehiculo): number
  * La cuota de la dermis es, exactamente, la brecha entre flujoEstacionario y flujoModelo.
  */
 export function resistencias(p: Parametros): { valido: boolean; sc: number; acuosa: number; dermis: number; kpModelo: number } {
-  const lambda = Math.sqrt(p.dAq / DEPURACION_DERMIS); // µm
-  const gDermis = (Math.sqrt(p.dAq * DEPURACION_DERMIS) * Math.tanh(GROSOR.dermis / lambda)) / UM_POR_CM; // cm/h
+  const { depuracion, grosor } = p.fisiologia;
+  const lambda = Math.sqrt(p.dAq / depuracion); // µm
+  const gDermis = (Math.sqrt(p.dAq * depuracion) * Math.tanh(grosor.dermis / lambda)) / UM_POR_CM; // cm/h
   const rSc = 1 / p.kpSc, rAq = 1 / p.kpAq, rD = 1 / gDermis;
   const total = rSc + rAq + rD;
   // Si alguna resistencia no es finita (kp por debajo de lo representable, por ejemplo),
@@ -163,6 +193,8 @@ export type Resultado = {
  * Devuelve `fotogramas`+1 instantáneas para animar.
  */
 export type Opciones = {
+  /** Constantes fisiológicas; por omisión, FISIOLOGIA. Lo que usa el análisis de sensibilidad. */
+  fisiologia?: Fisiologia;
   /** Celdas por capa; por omisión, NODOS. Sirve para comprobar convergencia de malla. */
   nodos?: { sc: number; ve: number; dermis: number };
   /** Paso de tiempo máximo en horas; por omisión 0.01. Sirve para comprobar convergencia temporal. */
@@ -176,7 +208,8 @@ export function simular(
   concMgMl?: number,
   opciones: Opciones = {},
 ): Resultado {
-  const p = parametros(m);
+  const fisiologia = opciones.fisiologia ?? FISIOLOGIA;
+  const p = parametros(m, fisiologia);
   concMgMl ??= p.cVehiculo;
   const nodos = opciones.nodos ?? NODOS;
   const dtMax = opciones.dtMax ?? 0.01;
@@ -193,12 +226,12 @@ export function simular(
   const capa: Capa[] = [], x: number[] = [];
   let prof = 0;
   for (const nombre of ["sc", "ve", "dermis"] as Capa[]) {
-    const n = nodos[nombre], h = GROSOR[nombre] / n;
+    const n = nodos[nombre], h = fisiologia.grosor[nombre] / n;
     for (let i = 0; i < n; i++) {
       dx.push(h);
       D.push(nombre === "sc" ? p.dSc : p.dAq);
       K.push(nombre === "sc" ? p.kSc : 1);
-      kcl.push(nombre === "dermis" ? DEPURACION_DERMIS : 0);
+      kcl.push(nombre === "dermis" ? fisiologia.depuracion : 0);
       capa.push(nombre);
       x.push(prof + h / 2);
       prof += h;

@@ -2,7 +2,7 @@
 
 # Verification and sensitivity results
 
-Run on 2026-12-07 with Node v22.23.5. 15 of 15 checks pass.
+Run on 2026-12-07 with Node v22.23.5. 16 of 16 checks pass.
 
 Verification is not validation: these checks show the equations are solved correctly, not that
 they describe a real person's skin well.
@@ -26,6 +26,7 @@ they describe a real person's skin well.
 | Radial profile integrated on the short-time branch (τ < 2·10⁻³), which uses a planar approximation | 1 − released fraction | largest difference 0.53 % of the dose, at τ = 0.0019 | under 2 %: it is an approximation for drawing, not for conserving volume | pass |
 | Drug held in the shell against the drug held in the core, which the reservoir model assumes negligible | the thin-shell assumption that 1 − exp(−kt) rests on | 8 % with a shell at 5 % of the radius, 87 % at h = R/3, 156 % at the control's cap; the closed form matches the numerical integral to < 10⁻⁴ % | negligible only for thin shells: under 10 % at 5 % of the radius | pass |
 | The non-finite guard, tested with an injected NaN sample | the naive if (v > worst) pattern, which lets the NaN through and returns a finite maximum | with the guard: NaN; without it: 0.002 | the guard must poison the result; the naive pattern must fail this test | pass |
+| Mesh flux at the extremes of the sensitivity sweep | the analytic expression with the same physiology | largest error 0.22 % (ibuprofeno 2000 µm, 3 1/h) | under 1 %: at the deepest domain the dermis's 40 cells start to run short | pass |
 
 ## Where the resistance sits
 
