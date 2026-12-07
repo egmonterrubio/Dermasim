@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "dermasim: educational models of dermal transport and controlled release"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+authors:
+  - family-names: "Gonzalez Monterrubio"
+    given-names: "Enrique"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"   # pendiente: añadir al registrarlo
+repository-code: "https://github.com/egmonterrubio/dermasim"
+url: "https://egmonterrubio.com/lab"
+abstract: >-
+  Two small, readable models for teaching: one-dimensional diffusion of a molecule through
+  stratum corneum, viable epidermis and dermis with first-order capillary clearance, solved
+  with finite volumes and implicit Euler; and controlled release from a reservoir nanocapsule
+  and a uniformly loaded nanosphere, both in closed form. Ships a verification suite that
+  compares the solver against analytic solutions, mass balance and mesh and time-step
+  refinement. Intended for teaching and intuition, not for dose, efficacy or safety estimates.
+keywords:
+  - skin
+  - percutaneous absorption
+  - transdermal drug delivery
+  - controlled release
+  - nanoparticles
+  - finite volume method
+  - scientific software
+license: MIT
+version: 1.0.0
+date-released: "2026-12-07"

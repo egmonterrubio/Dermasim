@@ -1,0 +1,19 @@
+{
+  "name": "dermasim",
+  "version": "1.0.0",
+  "description": "Educational models of dermal transport and controlled release from nanoparticles, with a reproducible verification suite.",
+  "license": "MIT",
+  "author": "Enrique Gonzalez Monterrubio",
+  "type": "module",
+  "exports": {
+    "./difusion": "./src/difusion.ts",
+    "./liberacion": "./src/liberacion.ts"
+  },
+  "files": ["src", "scripts", "docs", "resultados"],
+  "scripts": {
+    "verificar": "node --experimental-strip-types scripts/verificar.ts"
+  },
+  "keywords": ["skin", "percutaneous absorption", "transdermal", "controlled release", "nanoparticles", "pharmacokinetics"],
+  "repository": { "type": "git", "url": "git+https://github.com/egmonterrubio/dermasim.git" },
+  "engines": { "node": ">=22.6" }
+}

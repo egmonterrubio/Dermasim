@@ -1,0 +1,400 @@
+{
+  "fecha": "2026-12-07",
+  "nodo": "v22.23.4",
+  "total": 12,
+  "sensibilidad": {
+    "referencia": {
+      "L": 400,
+      "kcl": 3
+    },
+    "moleculas": [
+      "urea",
+      "cafeina",
+      "nicotina",
+      "ibuprofeno",
+      "testosterona"
+    ],
+    "flujoReferencia": {
+      "urea": "0.272",
+      "cafeina": "1.161",
+      "nicotina": "13.478",
+      "ibuprofeno": "2.031",
+      "testosterona": "2.926"
+    },
+    "profundidad": [
+      {
+        "L": 100,
+        "cambios": {
+          "urea": "-0.1 %",
+          "cafeina": "-0.2 %",
+          "nicotina": "-2.7 %",
+          "ibuprofeno": "-37.2 %",
+          "testosterona": "-11.7 %"
+        }
+      },
+      {
+        "L": 200,
+        "cambios": {
+          "urea": "-0.0 %",
+          "cafeina": "-0.1 %",
+          "nicotina": "-0.8 %",
+          "ibuprofeno": "-13.7 %",
+          "testosterona": "-3.3 %"
+        }
+      },
+      {
+        "L": 400,
+        "cambios": {
+          "urea": "0.0 %",
+          "cafeina": "0.0 %",
+          "nicotina": "0.0 %",
+          "ibuprofeno": "0.0 %",
+          "testosterona": "0.0 %"
+        }
+      },
+      {
+        "L": 1000,
+        "cambios": {
+          "urea": "0.0 %",
+          "cafeina": "0.0 %",
+          "nicotina": "0.2 %",
+          "ibuprofeno": "3.1 %",
+          "testosterona": "0.6 %"
+        }
+      },
+      {
+        "L": 2000,
+        "cambios": {
+          "urea": "0.0 %",
+          "cafeina": "0.0 %",
+          "nicotina": "0.2 %",
+          "ibuprofeno": "3.1 %",
+          "testosterona": "0.6 %"
+        }
+      }
+    ],
+    "depuracion": [
+      {
+        "kcl": 0.324,
+        "cambios": {
+          "urea": "-0.2 %",
+          "cafeina": "-0.8 %",
+          "nicotina": "-8.6 %",
+          "ibuprofeno": "-67.0 %",
+          "testosterona": "-32.0 %"
+        }
+      },
+      {
+        "kcl": 1,
+        "cambios": {
+          "urea": "-0.0 %",
+          "cafeina": "-0.2 %",
+          "nicotina": "-2.3 %",
+          "ibuprofeno": "-33.5 %",
+          "testosterona": "-10.5 %"
+        }
+      },
+      {
+        "kcl": 3,
+        "cambios": {
+          "urea": "0.0 %",
+          "cafeina": "0.0 %",
+          "nicotina": "0.0 %",
+          "ibuprofeno": "0.0 %",
+          "testosterona": "0.0 %"
+        }
+      },
+      {
+        "kcl": 5.04,
+        "cambios": {
+          "urea": "0.0 %",
+          "cafeina": "0.0 %",
+          "nicotina": "0.5 %",
+          "ibuprofeno": "12.8 %",
+          "testosterona": "2.8 %"
+        }
+      }
+    ],
+    "reparto": [
+      {
+        "id": "urea",
+        "logP": -2.11,
+        "sc": "100 %",
+        "aq": "0 %",
+        "dermis": "0 %"
+      },
+      {
+        "id": "cafeina",
+        "logP": -0.07,
+        "sc": "100 %",
+        "aq": "0 %",
+        "dermis": "0 %"
+      },
+      {
+        "id": "nicotina",
+        "logP": 1.17,
+        "sc": "97 %",
+        "aq": "1 %",
+        "dermis": "2 %"
+      },
+      {
+        "id": "ibuprofeno",
+        "logP": 3.97,
+        "sc": "40 %",
+        "aq": "17 %",
+        "dermis": "43 %"
+      },
+      {
+        "id": "testosterona",
+        "logP": 3.32,
+        "sc": "85 %",
+        "aq": "5 %",
+        "dermis": "11 %"
+      }
+    ],
+    "alcance": [
+      {
+        "id": "urea",
+        "lambda": "328",
+        "razon": "1.22",
+        "lambdaBajo": "998",
+        "razonBajo": "0.40"
+      },
+      {
+        "id": "cafeina",
+        "lambda": "245",
+        "razon": "1.64",
+        "lambdaBajo": "744",
+        "razonBajo": "0.54"
+      },
+      {
+        "id": "nicotina",
+        "lambda": "256",
+        "razon": "1.56",
+        "lambdaBajo": "778",
+        "razonBajo": "0.51"
+      },
+      {
+        "id": "ibuprofeno",
+        "lambda": "241",
+        "razon": "1.66",
+        "lambdaBajo": "733",
+        "razonBajo": "0.55"
+      },
+      {
+        "id": "testosterona",
+        "lambda": "222",
+        "razon": "1.81",
+        "lambdaBajo": "674",
+        "razonBajo": "0.59"
+      }
+    ]
+  },
+  "pasan": 12,
+  "pruebas": [
+    {
+      "id": "piel-estacionario",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Flujo en estado estacionario que calcula la malla",
+        "contra": "solución analítica de las tres resistencias en serie, con la dermis de espesor finito",
+        "medida": "error máximo 0.010 % sobre cinco moléculas (ibuprofeno)",
+        "tolerancia": "menor que 0.5 %"
+      },
+      "en": {
+        "que": "Steady-state flux computed by the mesh",
+        "contra": "analytic solution of the three resistances in series, with a dermis of finite thickness",
+        "medida": "largest error 0.010 % across five molecules (Ibuprofen)",
+        "tolerancia": "under 0.5 %"
+      }
+    },
+    {
+      "id": "piel-sumidero",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Flujo simulado comparado con kp·C, la cota de sumidero perfecto",
+        "contra": "kp·C en serie (Potts–Guy con Cleek–Bunge), sin resistencia de la dermis",
+        "medida": "siempre por debajo; hasta 43 % menos en el caso más lipofílico (ibuprofeno)",
+        "tolerancia": "nunca por encima de la cota"
+      },
+      "en": {
+        "que": "Simulated flux against kp·C, the perfect-sink upper bound",
+        "contra": "kp·C in series (Potts–Guy with Cleek–Bunge), with no dermal resistance",
+        "medida": "always below it; up to 43 % lower for the most lipophilic case (Ibuprofen)",
+        "tolerancia": "never above the bound"
+      }
+    },
+    {
+      "id": "piel-masa",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Masa que entra por la superficie en 48 h",
+        "contra": "masa que queda en la piel + masa depurada a la circulación",
+        "medida": "error máximo 0.46 % (ibuprofeno)",
+        "tolerancia": "menor que 1 %"
+      },
+      "en": {
+        "que": "Mass entering through the surface over 48 h",
+        "contra": "mass still in the skin + mass cleared into the circulation",
+        "medida": "largest error 0.46 % (Ibuprofen)",
+        "tolerancia": "under 1 %"
+      }
+    },
+    {
+      "id": "piel-malla",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Orden de convergencia en el espacio, refinando de 90 a 180 y 360 celdas",
+        "contra": "la misma corrida con 1440 celdas",
+        "medida": "orden observado 2.04; el error con las 90 celdas de la página es 0.0051 %",
+        "tolerancia": "orden 2 ± 0.3, como corresponde a volúmenes finitos centrados"
+      },
+      "en": {
+        "que": "Order of convergence in space, refining from 90 to 180 and 360 cells",
+        "contra": "the same run with 1440 cells",
+        "medida": "observed order 2.04; the error with the page's 90 cells is 0.0051 %",
+        "tolerancia": "order 2 ± 0.3, as centred finite volumes should give"
+      }
+    },
+    {
+      "id": "piel-paso",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Orden de convergencia en el tiempo, medido durante la latencia",
+        "contra": "la misma corrida con paso 2/8192 h",
+        "medida": "orden observado 0.99",
+        "tolerancia": "orden 1 ± 0.2, que es lo que da Euler implícito"
+      },
+      "en": {
+        "que": "Order of convergence in time, measured during the lag phase",
+        "contra": "the same run with a 2/8192 h step",
+        "medida": "observed order 0.99",
+        "tolerancia": "order 1 ± 0.2, which is what implicit Euler gives"
+      }
+    },
+    {
+      "id": "piel-paso-produccion",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Error temporal que queda con el paso de 0.01 h que usa la página",
+        "contra": "la misma curva con un paso 64 veces más fino",
+        "medida": "hasta 1.46 % desde que lo absorbido llega al 1 % del total (cafeina); 0.176 % desde el 10 %; 0.0033 % a las 24 h",
+        "tolerancia": "menor que 2 % en la curva útil y que 0.1 % en la lectura de 24 h"
+      },
+      "en": {
+        "que": "Time-stepping error left at the 0.01 h step the page uses",
+        "contra": "the same curve with a step 64 times finer",
+        "medida": "up to 1.46 % once absorption reaches 1 % of the total (Caffeine); 0.176 % past 10 %; 0.0033 % at 24 h",
+        "tolerancia": "under 2 % along the useful curve and under 0.1 % at the 24 h readout"
+      }
+    },
+    {
+      "id": "piel-latencia",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Tiempo de latencia leído de la curva de absorción",
+        "contra": "h²/6D del estrato córneo",
+        "medida": "2.44 h contra 1.92 h analíticas del estrato córneo solo",
+        "tolerancia": "del mismo orden; la diferencia es el llenado de epidermis y dermis"
+      },
+      "en": {
+        "que": "Lag time read off the absorption curve",
+        "contra": "h²/6D for the stratum corneum",
+        "medida": "2.44 h against 1.92 h analytic for the stratum corneum alone",
+        "tolerancia": "same order; the gap is epidermis and dermis filling up"
+      }
+    },
+    {
+      "id": "piel-solubilidad",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Concentración disponible en el vehículo",
+        "contra": "min(1 % nominal, solubilidad de la ecuación general)",
+        "medida": "6 de 6 moléculas de ejemplo",
+        "tolerancia": "todas"
+      },
+      "en": {
+        "que": "Concentration available in the vehicle",
+        "contra": "min(1 % nominal, solubility from the general equation)",
+        "medida": "6 of 6 example molecules",
+        "tolerancia": "all of them"
+      }
+    },
+    {
+      "id": "lib-primer-orden",
+      "modelo": "liberacion",
+      "pasa": true,
+      "es": {
+        "que": "Curva de la nanocápsula en cinco tiempos",
+        "contra": "1 − exp(−kt) con k = 3DR/((R−h)²h)",
+        "medida": "desviación máxima < 10⁻⁴ %",
+        "tolerancia": "menor que 0.01 %"
+      },
+      "en": {
+        "que": "Nanocapsule curve at five times",
+        "contra": "1 − exp(−kt) with k = 3DR/((R−h)²h)",
+        "medida": "largest deviation < 10⁻⁴ %",
+        "tolerancia": "under 0.01 %"
+      }
+    },
+    {
+      "id": "lib-minimo",
+      "modelo": "liberacion",
+      "pasa": true,
+      "es": {
+        "que": "Grosor de cubierta que da la liberación más lenta, buscado numéricamente",
+        "contra": "h = R/3, el mínimo de k que da la derivada",
+        "medida": "33.33 nm contra 33.33 nm",
+        "tolerancia": "dentro del 1 %"
+      },
+      "en": {
+        "que": "Shell thickness giving the slowest release, found by numerical search",
+        "contra": "h = R/3, the minimum of k from the derivative",
+        "medida": "33.33 nm against 33.33 nm",
+        "tolerancia": "within 1 %"
+      }
+    },
+    {
+      "id": "lib-empalme",
+      "modelo": "liberacion",
+      "pasa": true,
+      "es": {
+        "que": "Salto de la curva en τ = 10⁻³, donde el código cambia de fórmula",
+        "contra": "serie de Crank con 500 términos",
+        "medida": "brecha < 10⁻⁴ % de la dosis; la curva vale 10.40 % ahí",
+        "tolerancia": "menor que 0.1 % de la dosis"
+      },
+      "en": {
+        "que": "Jump in the curve at τ = 10⁻³, where the code switches formulas",
+        "contra": "Crank series with 500 terms",
+        "medida": "gap < 10⁻⁴ % of the dose; the curve reads 10.40 % there",
+        "tolerancia": "under 0.1 % of the dose"
+      }
+    },
+    {
+      "id": "lib-perfil",
+      "modelo": "liberacion",
+      "pasa": true,
+      "es": {
+        "que": "Perfil radial integrado sobre el volumen de la esfera (ec. 6.18 de Crank)",
+        "contra": "1 − fracción liberada (ec. 6.20, una fórmula independiente)",
+        "medida": "diferencia máxima < 10⁻³ % de la dosis, en τ = 0.1",
+        "tolerancia": "menor que 1 % de la dosis"
+      },
+      "en": {
+        "que": "Radial profile integrated over the sphere's volume (Crank eq. 6.18)",
+        "contra": "1 − released fraction (eq. 6.20, an independent formula)",
+        "medida": "largest difference < 10⁻³ % of the dose, at τ = 0.1",
+        "tolerancia": "under 1 % of the dose"
+      }
+    }
+  ]
+}
