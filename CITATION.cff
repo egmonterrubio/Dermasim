@@ -5,6 +5,7 @@ type: software
 authors:
   - family-names: "Gonzalez Monterrubio"
     given-names: "Enrique"
+
     orcid: "https://orcid.org/0000-0001-5225-3358"
 doi: 10.5281/zenodo.24946357
 identifiers:
@@ -15,6 +16,7 @@ identifiers:
     value: 10.5281/zenodo.24946358
     description: "Version DOI: v1.0.0"
 repository-code: "https://github.com/egmonterrubio/Dermasim"
+
 url: "https://egmonterrubio.com/lab"
 abstract: >-
   Two small, readable models for teaching: one-dimensional diffusion of a molecule through
@@ -33,4 +35,5 @@ keywords:
   - scientific software
 license: MIT
 version: 1.0.0
-date-released: "2026-12-07"
+date-released: "2026-12-07
+doi: 10.5281/zenodo.24946358"
