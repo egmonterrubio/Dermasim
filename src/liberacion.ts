@@ -27,6 +27,20 @@ export type Particula = {
   logD: number; // log10 del coeficiente de difusión en el polímero, cm²/s
 };
 
+/** Falla pronto y con un mensaje claro: la librería se puede llamar sin pasar por la página. */
+function exigir(cond: boolean, mensaje: string): void {
+  if (!cond) throw new RangeError(`dermasim: ${mensaje}`);
+}
+function exigirParticula(p: Particula): void {
+  exigir(p.arquitectura === "capsula" || p.arquitectura === "matriz", `arquitectura desconocida: ${p.arquitectura}`);
+  exigir(Number.isFinite(p.diametroNm) && p.diametroNm > 0, `el diámetro debe ser finito y positivo (recibido ${p.diametroNm})`);
+  exigir(Number.isFinite(p.logD), `log D debe ser finito (recibido ${p.logD})`);
+  exigir(10 ** p.logD > 0, `log D da una difusividad por debajo de lo representable (recibido ${p.logD})`);
+  if (p.arquitectura === "capsula") {
+    exigir(Number.isFinite(p.cubiertaNm) && p.cubiertaNm >= 0, `el grosor de la cubierta debe ser finito y no negativo (recibido ${p.cubiertaNm})`);
+  }
+}
+
 const NM_POR_CM = 1e7;
 const S_POR_H = 3600;
 
@@ -40,6 +54,7 @@ export const TIEMPOS: number[] = Array.from({ length: FOTOGRAMAS + 1 }, (_, i) =
 
 /** Cubierta válida: entre 1 nm y 45 % del radio, para que siempre quede núcleo. */
 export function cubiertaValida(p: Particula): number {
+  exigirParticula(p);
   const r = p.diametroNm / 2;
   return Math.min(Math.max(1, p.cubiertaNm), r * 0.45);
 }
@@ -54,24 +69,20 @@ export function cubiertaValida(p: Particula): number {
  *   núcleo   = a³
  */
 export function reservaCubierta(p: Particula): number {
+  exigirParticula(p);
   const a = 1 - cubiertaValida(p) / (p.diametroNm / 2);
   if (a <= 0 || a >= 1) return Infinity;
   const cubierta = ((3 * a) / (1 - a)) * (1 / 6 - (a * a) / 2 + a ** 3 / 3);
   return cubierta / a ** 3;
 }
 
-/** Fracción liberada (0 a 1) en el tiempo t (h). */
-export function fraccionLiberada(p: Particula, tH: number): number {
-  const D = 10 ** p.logD; // cm²/s
-  const R = p.diametroNm / 2 / NM_POR_CM; // cm
-  const t = tH * S_POR_H;
-  if (p.arquitectura === "capsula") {
-    const h = cubiertaValida(p) / NM_POR_CM;
-    const a = R - h;
-    const k = (3 * D * R) / (a * a * h);
-    return 1 - Math.exp(-k * t);
-  }
-  const tau = (D * t) / (R * R);
+/**
+ * Fracción liberada de la nanoesfera en tiempo adimensional τ = D·t/R².
+ * Separada del tiempo físico para poder resolver tiempos sin depender de la escala
+ * de la animación.
+ */
+export function fraccionMatriz(tau: number): number {
+  if (!(tau > 0)) return 0;
   // Para tiempos muy cortos la serie converge lento: aproximación de tiempo corto (Crank 6.21)
   if (tau < 1e-3) return Math.min(1, 6 * Math.sqrt(tau / Math.PI) - 3 * tau);
   let s = 0;
@@ -83,28 +94,72 @@ export function fraccionLiberada(p: Particula, tH: number): number {
   return Math.min(1, Math.max(0, 1 - (6 / (Math.PI * Math.PI)) * s));
 }
 
+/** Constante de liberación de la nanocápsula, 1/h. */
+export function constanteCapsula(p: Particula): number {
+  exigirParticula(p);
+  const R = p.diametroNm / 2 / NM_POR_CM;
+  const h = cubiertaValida(p) / NM_POR_CM;
+  const a = R - h;
+  return ((3 * 10 ** p.logD * R) / (a * a * h)) * S_POR_H;
+}
+
+/** Fracción liberada (0 a 1) en el tiempo t (h). */
+export function fraccionLiberada(p: Particula, tH: number): number {
+  exigirParticula(p);
+  exigir(Number.isFinite(tH) && tH >= 0, `el tiempo debe ser finito y no negativo (recibido ${tH})`);
+  const D = 10 ** p.logD; // cm²/s
+  const R = p.diametroNm / 2 / NM_POR_CM; // cm
+  const t = tH * S_POR_H;
+  if (p.arquitectura === "capsula") {
+    const h = cubiertaValida(p) / NM_POR_CM;
+    const a = R - h;
+    const k = (3 * D * R) / (a * a * h);
+    return 1 - Math.exp(-k * t);
+  }
+  return fraccionMatriz((D * t) / (R * R));
+}
+
 /** Curva completa de liberación en los TIEMPOS de la animación (fracción 0 a 1). */
 export function curva(p: Particula): number[] {
   return TIEMPOS.map((t) => fraccionLiberada(p, t));
 }
 
-/** Tiempo (h) para liberar la fracción `f` (búsqueda en escala log). Infinity si no se alcanza en 30 días. */
+/**
+ * Tiempo (h) para liberar la fracción `f`, sin los topes de la animación.
+ * En la cápsula sale en forma cerrada: t = −ln(1 − f)/k.
+ * En la esfera se resuelve en tiempo adimensional τ y se vuelve al tiempo físico con R²/D,
+ * así que el resultado no depende de la ventana que la página dibuje. Si la interfaz solo
+ * muestra 30 días, que lo diga ella; la librería devuelve el número.
+ */
 export function tiempoPara(p: Particula, f = 0.5): number {
-  let lo = Math.log10(T_MIN_H) - 3, hi = Math.log10(T_MAX_H);
-  if (fraccionLiberada(p, 10 ** hi) < f) return Infinity;
-  for (let i = 0; i < 50; i++) {
-    const m = (lo + hi) / 2;
-    if (fraccionLiberada(p, 10 ** m) < f) lo = m; else hi = m;
+  exigirParticula(p);
+  exigir(Number.isFinite(f) && f > 0 && f < 1, `la fracción debe estar entre 0 y 1, sin incluirlos (recibido ${f})`);
+  if (p.arquitectura === "capsula") {
+    return -Math.log1p(-f) / constanteCapsula(p);
   }
-  return 10 ** hi;
+  // Busca τ y luego lo convierte: τ no tiene escala propia, así que no hay tope artificial
+  let lo = 0, hi = 1;
+  while (fraccionMatriz(hi) < f) {
+    hi *= 2;
+    if (hi > 1e12) return Infinity; // f tan cerca de 1 que no se alcanza en doble precisión
+  }
+  for (let i = 0; i < 200; i++) {
+    const m = (lo + hi) / 2;
+    if (fraccionMatriz(m) < f) lo = m; else hi = m;
+  }
+  const D = 10 ** p.logD, R = p.diametroNm / 2 / NM_POR_CM;
+  return (hi * R * R) / D / S_POR_H;
 }
 
 /**
- * Concentración relativa (0 a 1) dentro de la partícula a la distancia r/R del centro,
- * para animar. En la matriz, perfil radial de Crank; en la cápsula, núcleo uniforme
- * y gradiente lineal en la cubierta.
+ * Concentración relativa (0 a 1) dentro de la partícula a la distancia r/R del centro.
+ * En la matriz, el perfil radial de Crank; en la cápsula, núcleo uniforme y el perfil
+ * cuasi estacionario de una capa esférica, C(r) = C_a·a(R − r)/(r(R − a)).
  */
 export function perfil(p: Particula, tH: number, rRel: number): number {
+  exigirParticula(p);
+  exigir(Number.isFinite(tH) && tH >= 0, `el tiempo debe ser finito y no negativo (recibido ${tH})`);
+  exigir(Number.isFinite(rRel) && rRel >= 0 && rRel <= 1, `la posición radial debe estar entre 0 y 1 (recibido ${rRel})`);
   if (p.arquitectura === "capsula") {
     const quedan = 1 - fraccionLiberada(p, tH);
     const rNucleo = 1 - cubiertaValida(p) / (p.diametroNm / 2);

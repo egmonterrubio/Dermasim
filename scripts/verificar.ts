@@ -10,7 +10,7 @@
  */
 import { writeFileSync } from "node:fs";
 import {
-  simular, parametros, flujoEstacionario, flujoModelo, resistencias, solubilidad,
+  simular, parametros, flujoEstacionario, flujoModelo, resistencias, solubilidad, enDominio,
   MOLECULAS, GROSOR, NODOS,
 } from "../src/difusion.ts";
 import { fraccionLiberada, perfil, cubiertaValida, reservaCubierta, type Particula } from "../src/liberacion.ts";
@@ -44,6 +44,27 @@ const nm = (id: string) => NOMBRE[id] ?? id;
  */
 const fin = (...xs: number[]) => xs.every((x) => Number.isFinite(x));
 
+/**
+ * Acumulador del peor caso con la guarda en CADA muestra, no solo al final.
+ * Con `if (v > peor) peor = v`, un NaN nunca entra —NaN > x es false— y el máximo se
+ * queda finito, así que comprobar `fin(peor)` después no sirve de nada: la prueba
+ * aprobaría sin haber comprobado esa muestra. Aquí un valor no finito envenena el
+ * resultado, que es lo que debe hacer.
+ */
+function peorCaso(modo: "max" | "min" = "max") {
+  let peor = modo === "max" ? -Infinity : Infinity;
+  let etiqueta = "";
+  let sano = true;
+  return {
+    ver(v: number, e = "") {
+      if (!Number.isFinite(v)) { sano = false; return; }
+      if (modo === "max" ? v > peor : v < peor) { peor = v; etiqueta = e; }
+    },
+    get valor(): number { return sano && Number.isFinite(peor) ? peor : NaN; },
+    get etiqueta(): string { return etiqueta; },
+  };
+}
+
 const num = (x: number, d = 2) => x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const pct = (x: number, d = 2) => {
   const v = 100 * x;
@@ -61,17 +82,15 @@ const pct = (x: number, d = 2) => {
 //    finito que retira con constante kcl (resistencia √(D·kcl)·tanh(L/λ), λ = √(D/kcl)).
 const KCL = 3; // 1/h, la depuración capilar que usa el modelo
 {
-  let peor = 0, peorMol = "";
+  const acc = peorCaso();
   for (const m of MOLECULAS) {
-    if (m.mw > 1e5) continue; // el hialurónico no llega a estacionario en 20 días
+    if (!enDominio(m)) continue; // fuera del dominio no hay número que comprobar
     const horas = 480, fot = 480;
     const r = simular(m, horas, fot);
     const jNum = (r.sistemica[fot] - r.sistemica[fot - 1]) / (horas / fot);
-    const p = parametros(m);
-    const jAna = flujoModelo(p);
-    const err = Math.abs(jNum / jAna - 1);
-    if (err > peor) { peor = err; peorMol = m.id; }
+    acc.ver(Math.abs(jNum / flujoModelo(parametros(m)) - 1), m.id);
   }
+  const peor = acc.valor, peorMol = acc.etiqueta;
   pruebas.push({
     id: "piel-estacionario",
     modelo: "piel",
@@ -94,17 +113,18 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
 // 2. La dermis no es un sumidero perfecto: el flujo simulado tiene que quedar por debajo
 //    de kp·C, que es la cota superior clásica. Se reporta cuánto, porque no es poco.
 {
-  let menor = 1, menorMol = "";
+  const acc = peorCaso("min");
   let todasPorDebajo = true;
   for (const m of MOLECULAS) {
-    if (m.mw > 1e5) continue;
+    if (!enDominio(m)) continue;
     const horas = 480, fot = 480;
     const r = simular(m, horas, fot);
     const jNum = (r.sistemica[fot] - r.sistemica[fot - 1]) / (horas / fot);
     const razon = jNum / flujoEstacionario(parametros(m));
-    if (razon > 1.001) todasPorDebajo = false;
-    if (razon < menor) { menor = razon; menorMol = m.id; }
+    if (!(razon <= 1.001)) todasPorDebajo = false;
+    acc.ver(razon, m.id);
   }
+  const menor = acc.valor, menorMol = acc.etiqueta;
   pruebas.push({
     id: "piel-sumidero",
     modelo: "piel",
@@ -130,17 +150,14 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
 //    trapecios desde los fotogramas (que son Float32 y van a 4 pasos internos cada uno),
 //    y lo que medía era esa diferencia de método, no una pérdida de masa del solver.
 {
-  let peor = 0, peorMol = "";
+  const acc = peorCaso();
   for (const m of MOLECULAS) {
-    if (m.mw > 1e5) continue;
+    if (!enDominio(m)) continue;
     const horas = 48, fot = 240;
     const r = simular(m, horas, fot);
-    const entrada = r.entrada[fot];
-    const salida = r.enPiel[fot] + r.sistemica[fot];
-    const err = Math.abs(entrada - salida) / salida;
-    if (Number.isFinite(err) && err > peor) { peor = err; peorMol = m.id; }
-    if (!Number.isFinite(err)) peor = NaN;
+    acc.ver(Math.abs(r.entrada[fot] - (r.enPiel[fot] + r.sistemica[fot])) / (r.enPiel[fot] + r.sistemica[fot]), m.id);
   }
+  const peor = acc.valor, peorMol = acc.etiqueta;
   pruebas.push({
     id: "piel-masa",
     modelo: "piel",
@@ -222,9 +239,9 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
 //     Al principio de la curva el error relativo es grande porque lo absorbido es casi cero;
 //     se reporta a partir de que lo absorbido ya significa algo.
 {
-  let peor1 = 0, peor10 = 0, peorFinal = 0, peorMol = "";
+  const a1 = peorCaso(), a10 = peorCaso(), aF = peorCaso();
   for (const m of MOLECULAS) {
-    if (m.mw > 1e5) continue;
+    if (!enDominio(m)) continue;
     const fino = simular(m, 24, 240, undefined, { dtMax: 24 / 240 / 64 });
     const prod = simular(m, 24, 240);
     const tot = fino.sistemica[240];
@@ -234,11 +251,11 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
       for (let i = 1; i <= 240; i++) if (fino.sistemica[i] >= frac * tot) x = Math.max(x, err(i));
       return x;
     };
-    const d1 = desde(0.01);
-    if (d1 > peor1) { peor1 = d1; peorMol = m.id; }
-    peor10 = Math.max(peor10, desde(0.1));
-    peorFinal = Math.max(peorFinal, err(240));
+    a1.ver(desde(0.01), m.id);
+    a10.ver(desde(0.1), m.id);
+    aF.ver(err(240), m.id);
   }
+  const peor1 = a1.valor, peor10 = a10.valor, peorFinal = aF.valor, peorMol = a1.etiqueta;
   pruebas.push({
     id: "piel-paso-produccion",
     modelo: "piel",
@@ -323,12 +340,12 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   const p: Particula = { arquitectura: "capsula", diametroNm: 200, cubiertaNm: 15, logD: -16 };
   const R = p.diametroNm / 2 / 1e7, h = cubiertaValida(p) / 1e7, a = R - h;
   const k = (3 * 10 ** p.logD * R) / (a * a * h) * 3600; // 1/h
-  let peor = 0;
+  const acc = peorCaso();
   for (const t of [0.1, 1, 5, 24, 120]) {
     const f = fraccionLiberada(p, t);
-    const kNum = -Math.log(1 - f) / t;
-    peor = Math.max(peor, Math.abs(kNum - k) / k);
+    acc.ver(Math.abs(-Math.log1p(-f) / t - k) / k, String(t));
   }
+  const peor = acc.valor;
   pruebas.push({
     id: "lib-primer-orden",
     modelo: "liberacion",
@@ -415,7 +432,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
 {
   const p: Particula = { arquitectura: "matriz", diametroNm: 200, cubiertaNm: 0, logD: -16 };
   const D = 10 ** p.logD, R = p.diametroNm / 2 / 1e7;
-  let peor = 0, peorT = 0;
+  const acc = peorCaso();
   for (const tau of [5e-3, 0.02, 0.05, 0.1, 0.2]) {
     const tH = (tau * R * R) / D / 3600;
     // 3 ∫ r² c(r) dr  sobre r de 0 a 1, con Simpson
@@ -426,11 +443,9 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
       const w = i === 0 || i === n ? 1 : i % 2 ? 4 : 2;
       s += w * r * r * perfil(p, tH, r);
     }
-    const dentro = (3 * s * (1 / n)) / 3;
-    const esperado = 1 - fraccionLiberada(p, tH);
-    const err = Math.abs(dentro - esperado);
-    if (err > peor) { peor = err; peorT = tau; }
+    acc.ver(Math.abs((3 * s * (1 / n)) / 3 - (1 - fraccionLiberada(p, tH))), String(tau));
   }
+  const peor = acc.valor, peorT = acc.etiqueta;
   pruebas.push({
     id: "lib-perfil",
     modelo: "liberacion",
@@ -466,13 +481,12 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
     }
     return (s * (1 / n)) / 3 * 3;
   };
-  let peor = 0, peorTau = 0;
+  const acc = peorCaso();
   for (const tau of [1e-5, 1e-4, 5e-4, 1e-3, 1.9e-3]) {
     const tH = (tau * R * R) / D / 3600;
-    const err = Math.abs(integra(tH) - (1 - fraccionLiberada(p, tH)));
-    if (!Number.isFinite(err)) { peor = NaN; break; }
-    if (err > peor) { peor = err; peorTau = tau; }
+    acc.ver(Math.abs(integra(tH) - (1 - fraccionLiberada(p, tH))), String(tau));
   }
+  const peor = acc.valor, peorTau = acc.etiqueta;
   pruebas.push({
     id: "lib-perfil-corto",
     modelo: "liberacion",
@@ -541,6 +555,35 @@ const holdupCapsula = (frac: number) => reservaCubierta(particulaCon(frac));
   });
 }
 
+// 15. La guarda, probada contra sí misma: si una muestra sale NaN, el peor caso tiene que
+//     salir NaN y la condición de aprobación tiene que fallar. Sin esto, la corrección de
+//     arriba no está comprobada: solo está escrita.
+{
+  const conNaN = peorCaso();
+  [0.001, NaN, 0.002].forEach((v) => conNaN.ver(v));
+  const sinNaN = peorCaso();
+  [0.001, 0.003, 0.002].forEach((v) => sinNaN.ver(v));
+  const ingenuo = [0.001, NaN, 0.002].reduce((a, v) => (v > a ? v : a), 0); // el patrón viejo
+  const ok = Number.isNaN(conNaN.valor) && sinNaN.valor === 0.003 && !fin(conNaN.valor) && fin(ingenuo);
+  pruebas.push({
+    id: "guarda-nan",
+    modelo: "piel",
+    pasa: ok,
+    es: {
+      que: "La guarda contra valores no finitos, probada con una muestra NaN inyectada",
+      contra: "el patrón ingenuo if (v > peor), que deja pasar el NaN y da un máximo finito",
+      medida: `con la guarda: ${String(conNaN.valor)}; sin ella: ${ingenuo}`,
+      tolerancia: "la guarda tiene que envenenar el resultado; el patrón ingenuo tiene que fallar esta prueba",
+    },
+    en: {
+      que: "The non-finite guard, tested with an injected NaN sample",
+      contra: "the naive if (v > worst) pattern, which lets the NaN through and returns a finite maximum",
+      medida: `with the guard: ${String(conNaN.valor)}; without it: ${ingenuo}`,
+      tolerancia: "the guard must poison the result; the naive pattern must fail this test",
+    },
+  });
+}
+
 /* ===================== Sensibilidad a los dos parámetros peor definidos =====================
  * La profundidad del dominio dérmico y la constante de depuración son elecciones del modelo,
  * no medidas. Aquí se mide cuánto mueven el flujo estacionario, usando la solución analítica
@@ -549,7 +592,7 @@ const holdupCapsula = (frac: number) => reservaCubierta(particulaCon(frac));
  * capilares alcanzan a retirar la molécula. Si el dominio es más corto que λ, el fondo sin
  * flujo manda sobre el resultado.
  */
-const MOLS = MOLECULAS.filter((m) => m.mw < 1e5);
+const MOLS = MOLECULAS.filter(enDominio);
 const L_REF = GROSOR.dermis, KCL_REF = KCL;
 const jDe = (m: (typeof MOLS)[number], L: number, kcl: number) => {
   const q = parametros(m);
@@ -581,6 +624,7 @@ const sensibilidad = {
     const r = resistencias(parametros(m));
     return {
       id: m.id,
+      valido: r.valido,
       logP: m.logP,
       sc: `${(100 * r.sc).toFixed(0)} %`,
       aq: `${(100 * r.acuosa).toFixed(0)} %`,

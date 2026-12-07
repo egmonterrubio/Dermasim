@@ -30,6 +30,32 @@
 
 export type Molecula = { mw: number; logP: number };
 
+/**
+ * Dominio en el que la correlación de Potts y Guy tiene respaldo. Se ajustó al conjunto de
+ * Flynn, de moléculas pequeñas; fuera de ahí no hay datos que la sostengan y, para masas
+ * grandes, el exponente −0.0061·M hace que kp caiga por debajo de lo representable y dé
+ * cero, que no es una predicción de impermeabilidad sino un desbordamiento.
+ * Los límites son una convención explícita de este modelo, no una frontera medida.
+ */
+export const DOMINIO = { mwMax: 1000, logPMin: -3, logPMax: 6 } as const;
+
+export function enDominio({ mw, logP }: Molecula): boolean {
+  return (
+    Number.isFinite(mw) && Number.isFinite(logP) &&
+    mw > 0 && mw <= DOMINIO.mwMax &&
+    logP >= DOMINIO.logPMin && logP <= DOMINIO.logPMax
+  );
+}
+
+/** Falla pronto y con un mensaje claro: la librería se puede llamar sin pasar por la página. */
+function exigir(cond: boolean, mensaje: string): void {
+  if (!cond) throw new RangeError(`dermasim: ${mensaje}`);
+}
+function exigirMolecula(m: Molecula): void {
+  exigir(Number.isFinite(m.mw) && m.mw > 0, `la masa molecular debe ser finita y positiva (recibido ${m.mw})`);
+  exigir(Number.isFinite(m.logP), `log P debe ser finito (recibido ${m.logP})`);
+}
+
 export type Capa = "sc" | "ve" | "dermis";
 
 export const GROSOR = { sc: 15, ve: 100, dermis: 400 } as const; // µm
@@ -38,6 +64,8 @@ const DEPURACION_DERMIS = 3; // 1/h, retiro por capilares (primer orden)
 const UM_POR_CM = 1e4;
 
 export type Parametros = {
+  /** false cuando la molécula queda fuera del dominio de la correlación: ver DOMINIO */
+  enDominio: boolean;
   kpSc: number;    // cm/h, Potts–Guy
   kpAq: number;    // cm/h, capas acuosas
   kpTotal: number; // cm/h, en serie
@@ -53,11 +81,14 @@ export type Parametros = {
 export const CONC_NOMINAL = 10;
 
 /** Solubilidad en agua estimada, mg/mL (= g/L), por la ecuación general de solubilidad. */
-export function solubilidad({ mw, logP }: Molecula): number {
-  return 10 ** (0.5 - logP) * mw;
+export function solubilidad(m: Molecula): number {
+  exigirMolecula(m);
+  return 10 ** (0.5 - m.logP) * m.mw;
 }
 
-export function parametros({ mw, logP }: Molecula): Parametros {
+export function parametros(m: Molecula): Parametros {
+  exigirMolecula(m);
+  const { mw, logP } = m;
   const kpSc = 10 ** (-2.7 + 0.71 * logP - 0.0061 * mw);
   const kpAq = 2.5 / Math.sqrt(mw);
   const kpTotal = 1 / (1 / kpSc + 1 / kpAq);
@@ -68,7 +99,7 @@ export function parametros({ mw, logP }: Molecula): Parametros {
   const latencia = GROSOR.sc ** 2 / (6 * dSc);
   const sol = solubilidad({ mw, logP });
   const cVehiculo = Math.min(CONC_NOMINAL, sol);
-  return { kpSc, kpAq, kpTotal, kSc, dSc, dAq, latencia, cVehiculo, saturado: sol < CONC_NOMINAL };
+  return { enDominio: enDominio(m), kpSc, kpAq, kpTotal, kSc, dSc, dAq, latencia, cVehiculo, saturado: sol < CONC_NOMINAL };
 }
 
 /**
@@ -76,6 +107,7 @@ export function parametros({ mw, logP }: Molecula): Parametros {
  * Es la cota superior clásica: ignora que a la dermis le cuesta trabajo retirar la molécula.
  */
 export function flujoEstacionario(p: Parametros, concMgMl = p.cVehiculo): number {
+  exigir(Number.isFinite(concMgMl) && concMgMl >= 0, `la concentración debe ser finita y no negativa (recibido ${concMgMl})`);
   return p.kpTotal * concMgMl * 1000; // cm/h × µg/cm³
 }
 
@@ -86,16 +118,22 @@ export function flujoEstacionario(p: Parametros, concMgMl = p.cVehiculo): number
  * dominio tiene espesor finito con el fondo sin flujo.
  * La cuota de la dermis es, exactamente, la brecha entre flujoEstacionario y flujoModelo.
  */
-export function resistencias(p: Parametros): { sc: number; acuosa: number; dermis: number; kpModelo: number } {
+export function resistencias(p: Parametros): { valido: boolean; sc: number; acuosa: number; dermis: number; kpModelo: number } {
   const lambda = Math.sqrt(p.dAq / DEPURACION_DERMIS); // µm
   const gDermis = (Math.sqrt(p.dAq * DEPURACION_DERMIS) * Math.tanh(GROSOR.dermis / lambda)) / UM_POR_CM; // cm/h
   const rSc = 1 / p.kpSc, rAq = 1 / p.kpAq, rD = 1 / gDermis;
   const total = rSc + rAq + rD;
-  return { sc: rSc / total, acuosa: rAq / total, dermis: rD / total, kpModelo: 1 / total };
+  // Si alguna resistencia no es finita (kp por debajo de lo representable, por ejemplo),
+  // el reparto no está definido: se dice, en vez de devolver NaN como si fuera un número.
+  if (!Number.isFinite(total) || total <= 0) {
+    return { valido: false, sc: NaN, acuosa: NaN, dermis: NaN, kpModelo: 0 };
+  }
+  return { valido: true, sc: rSc / total, acuosa: rAq / total, dermis: rD / total, kpModelo: 1 / total };
 }
 
 /** Flujo en estado estacionario del modelo completo, con la dermis incluida, en µg/cm²/h. */
 export function flujoModelo(p: Parametros, concMgMl = p.cVehiculo): number {
+  exigir(Number.isFinite(concMgMl) && concMgMl >= 0, `la concentración debe ser finita y no negativa (recibido ${concMgMl})`);
   return resistencias(p).kpModelo * concMgMl * 1000;
 }
 
@@ -142,6 +180,13 @@ export function simular(
   concMgMl ??= p.cVehiculo;
   const nodos = opciones.nodos ?? NODOS;
   const dtMax = opciones.dtMax ?? 0.01;
+  exigir(Number.isFinite(horas) && horas > 0, `las horas deben ser finitas y positivas (recibido ${horas})`);
+  exigir(Number.isInteger(fotogramas) && fotogramas > 0, `los fotogramas deben ser un entero positivo (recibido ${fotogramas})`);
+  exigir(Number.isFinite(concMgMl) && concMgMl >= 0, `la concentración debe ser finita y no negativa (recibido ${concMgMl})`);
+  exigir(Number.isFinite(dtMax) && dtMax > 0, `dtMax debe ser finito y positivo (recibido ${dtMax})`);
+  for (const k of ["sc", "ve", "dermis"] as const) {
+    exigir(Number.isInteger(nodos[k]) && nodos[k] > 0, `nodos.${k} debe ser un entero positivo (recibido ${nodos[k]})`);
+  }
 
   // Malla: celdas por capa
   const dx: number[] = [], D: number[] = [], K: number[] = [], kcl: number[] = [];
@@ -171,7 +216,9 @@ export function simular(
 
   // Paso de tiempo: Euler implícito es estable con cualquier dt; usamos uno fino para precisión
   const dt = Math.min(dtMax, horas / (fotogramas * 4));
-  const pasosPorFotograma = Math.max(1, Math.round(horas / fotogramas / dt));
+  // ceil, no round: con round el paso real puede quedar POR ENCIMA del máximo pedido
+  // (dtMax 0.023 h con fotogramas de 0.1 h daba un paso real de 0.025 h).
+  const pasosPorFotograma = Math.max(1, Math.ceil(horas / fotogramas / dt));
   const dtReal = horas / fotogramas / pasosPorFotograma;
 
   // Ecuación por celda (cantidad = K·a·dx):  K dx (a' − a)/dt = G_i (a_{i−1} − a_i) − G_{i+1}(a_i − a_{i+1}) − kcl K dx a'

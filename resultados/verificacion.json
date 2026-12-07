@@ -1,7 +1,7 @@
 {
   "fecha": "2026-12-07",
   "nodo": "v22.23.5",
-  "total": 14,
+  "total": 15,
   "sensibilidad": {
     "referencia": {
       "L": 400,
@@ -118,6 +118,7 @@
     "reparto": [
       {
         "id": "urea",
+        "valido": true,
         "logP": -2.11,
         "sc": "100 %",
         "aq": "0 %",
@@ -125,6 +126,7 @@
       },
       {
         "id": "cafeina",
+        "valido": true,
         "logP": -0.07,
         "sc": "100 %",
         "aq": "0 %",
@@ -132,6 +134,7 @@
       },
       {
         "id": "nicotina",
+        "valido": true,
         "logP": 1.17,
         "sc": "97 %",
         "aq": "1 %",
@@ -139,6 +142,7 @@
       },
       {
         "id": "ibuprofeno",
+        "valido": true,
         "logP": 3.97,
         "sc": "40 %",
         "aq": "17 %",
@@ -146,6 +150,7 @@
       },
       {
         "id": "testosterona",
+        "valido": true,
         "logP": 3.32,
         "sc": "85 %",
         "aq": "5 %",
@@ -190,7 +195,7 @@
       }
     ]
   },
-  "pasan": 14,
+  "pasan": 15,
   "pruebas": [
     {
       "id": "piel-estacionario",
@@ -428,6 +433,23 @@
         "contra": "the thin-shell assumption that 1 − exp(−kt) rests on",
         "medida": "8 % with a shell at 5 % of the radius, 87 % at h = R/3, 156 % at the control's cap; the closed form matches the numerical integral to < 10⁻⁴ %",
         "tolerancia": "negligible only for thin shells: under 10 % at 5 % of the radius"
+      }
+    },
+    {
+      "id": "guarda-nan",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "La guarda contra valores no finitos, probada con una muestra NaN inyectada",
+        "contra": "el patrón ingenuo if (v > peor), que deja pasar el NaN y da un máximo finito",
+        "medida": "con la guarda: NaN; sin ella: 0.002",
+        "tolerancia": "la guarda tiene que envenenar el resultado; el patrón ingenuo tiene que fallar esta prueba"
+      },
+      "en": {
+        "que": "The non-finite guard, tested with an injected NaN sample",
+        "contra": "the naive if (v > worst) pattern, which lets the NaN through and returns a finite maximum",
+        "medida": "with the guard: NaN; without it: 0.002",
+        "tolerancia": "the guard must poison the result; the naive pattern must fail this test"
       }
     }
   ]
