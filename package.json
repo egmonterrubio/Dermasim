@@ -9,11 +9,28 @@
     "./difusion": "./src/difusion.ts",
     "./liberacion": "./src/liberacion.ts"
   },
-  "files": ["src", "scripts", "docs", "resultados"],
+  "files": [
+    "src",
+    "scripts",
+    "docs",
+    "resultados"
+  ],
   "scripts": {
     "verificar": "node --experimental-strip-types scripts/verificar.ts"
   },
-  "keywords": ["skin", "percutaneous absorption", "transdermal", "controlled release", "nanoparticles", "pharmacokinetics"],
-  "repository": { "type": "git", "url": "git+https://github.com/egmonterrubio/dermasim.git" },
-  "engines": { "node": ">=22.6" }
+  "keywords": [
+    "skin",
+    "percutaneous absorption",
+    "transdermal",
+    "controlled release",
+    "nanoparticles",
+    "pharmacokinetics"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/egmonterrubio/Dermasim.git"
+  },
+  "engines": {
+    "node": ">=22.6"
+  }
 }

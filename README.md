@@ -1,5 +1,7 @@
 # dermasim
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24946357.svg)](https://doi.org/10.5281/zenodo.24946357)
+
 Educational models of **dermal transport** and **controlled release from nanoparticles**, with
 a verification suite that runs in one command.
 
@@ -179,7 +181,18 @@ Three things about the correlations are worth stating explicitly:
 
 ## Citing this
 
-See [`CITATION.cff`](CITATION.cff), or use the "Cite this repository" button on GitHub.
+> Gonzalez Monterrubio, E. (2026). *dermasim: educational models of dermal transport and
+> controlled release* (v1.0.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24946358
+
+Two DOIs, for two different jobs:
+
+| | DOI | Use it when |
+|---|---|---|
+| **Concept** | [10.5281/zenodo.24946357](https://doi.org/10.5281/zenodo.24946357) | Citing the software in general. Always resolves to the latest version. |
+| **Version** | [10.5281/zenodo.24946358](https://doi.org/10.5281/zenodo.24946358) | Citing v1.0.0 specifically — what you want if a result depends on the version you ran. |
+
+GitHub's "Cite this repository" button reads [`CITATION.cff`](CITATION.cff) and will hand you
+BibTeX or APA directly.
 
 ## License
 
