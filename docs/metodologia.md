@@ -61,8 +61,12 @@ and the three resistances add. The dermis's share of the total resistance is, ex
 between $k_p C$ and the model's steady-state flux. For polar molecules that share is zero and the
 two agree; for ibuprofen it is 43 %.
 
-$\lambda$ is also the criterion for whether the domain is deep enough: the truncation at $L$ with
-a no-flux bottom only stops mattering once $L > \lambda$.
+$\lambda$ also governs whether the domain is deep enough, but not as a threshold: the dermal
+conductance grows as $g(\infty)\tanh(L/\lambda)$, continuously. At $L/\lambda \approx 1.7$,
+$\tanh$ is 0.94, so the finite domain contributes 6 % less than an infinite dermis — and how much
+that moves the flux depends on the share of resistance the dermis carries, which is none for urea
+and 43 % for ibuprofen. At the low end of Kretsos's clearance range, $L/\lambda$ falls below 0.6
+and the no-flux bottom does govern the answer.
 
 ### Numerical scheme
 
@@ -127,16 +131,28 @@ $$\frac{M_t}{M_0} = 1 - e^{-kt}, \qquad k = \frac{3DR}{(R-h)^2 h}$$
 
 where $R$ is the outer radius and $h$ the shell thickness.
 
-**The minimum at $h = R/3$.** At fixed outer radius, thickening the shell lengthens the diffusion
-path but also shrinks the core, concentrating the drug that remains. Minimising $k$ means
-maximising $f(h) = (R-h)^2 h$, and $f'(h) = (R-h)(R-3h)$, so
+**The minimum at $h = R/3$.** $k$ is the ratio of the shell's diffusive conductance to the core's
+storage capacity. Thickening the shell at fixed outer radius lowers both: conductance as $a/h$,
+capacity as $a^3$. Minimising $k$ means maximising $f(h) = (R-h)^2 h$, and $f'(h) = (R-h)(R-3h)$,
+so
 
 $$\frac{dk}{dh} = 0 \implies h = \frac{R}{3}$$
 
-Below that thickness a thicker shell slows release; above it, release speeds up again. The
-minimum exists *only* because $R$ is held fixed. Hold the core fixed and let the shell grow
+Below that thickness the fall in conductance dominates and release slows; above it the fall in
+capacity dominates, and release speeds up again. The minimum exists *only* because $R$ is held
+fixed. Hold the core fixed and let the shell grow
 outward, so $R = a + h$, and $k = (3D/a^2)(a/h + 1)$ falls monotonically — thicker always slows
 it down. Same equation, opposite conclusion; the only thing that changed is the constraint.
+
+**Where the derivation wears thin.** The reservoir model assumes the shell holds a negligible
+amount of drug next to the core. With the quasi-steady spherical profile
+$C(r) = C_a\,a(R-r)/(r(R-a))$, that holdup integrates in closed form to
+
+$$\frac{\text{shell}}{\text{core}} = \frac{3a}{(1-a)\,a^3}\left(\frac{1}{6} - \frac{a^2}{2} + \frac{a^3}{3}\right), \qquad a = 1 - h/R$$
+
+which is 8 % at $h = 0.05R$, **87 % at $h = R/3$**, and 156 % at the 45 % cap. The equation
+remains the correct consequence of its assumptions, but the thin-shell assumption is badly
+strained exactly where the minimum sits. The simulator states this on screen past 30 %.
 
 ### Nanosphere: matrix with uniform loading
 
@@ -154,7 +170,7 @@ comparing against the released fraction is a real check on both — it agrees to
 
 | | |
 |---|---|
-| Capsule, initial | Uniform concentration in the core, empty shell, quasi-steady linear profile inside the shell. |
+| Capsule, initial | Uniform concentration in the core, empty shell, quasi-steady spherical profile $C(r) = C_a\,a(R-r)/(r(R-a))$ inside the shell. |
 | Sphere, initial | Uniform concentration throughout the volume. |
 | Surface, $r = R$ | Perfect sink, zero concentration. No boundary layer, no saturation of the medium. |
 | Centre, $r = 0$ | Symmetry, zero flux. |

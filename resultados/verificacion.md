@@ -24,7 +24,7 @@ they describe a real person's skin well.
 | Jump in the curve at τ = 10⁻³, where the code switches formulas | Crank series with 500 terms | gap < 10⁻⁴ % of the dose; the curve reads 10.40 % there | under 0.1 % of the dose | pass |
 | Radial profile integrated over the sphere's volume (Crank eq. 6.18) | 1 − released fraction (eq. 6.20, an independent formula) | largest difference < 10⁻³ % of the dose, at τ = 0.1 | under 1 % of the dose | pass |
 | Radial profile integrated on the short-time branch (τ < 2·10⁻³), which uses a planar approximation | 1 − released fraction | largest difference 0.53 % of the dose, at τ = 0.0019 | under 2 %: it is an approximation for drawing, not for conserving volume | pass |
-| Drug held in the shell against the drug held in the core, which the reservoir model assumes negligible | the thin-shell assumption that 1 − exp(−kt) rests on | 8 % with a shell at 5 % of the radius, 87 % at h = R/3, 156 % at the control's cap | negligible only for thin shells: under 10 % at 5 % of the radius | pass |
+| Drug held in the shell against the drug held in the core, which the reservoir model assumes negligible | the thin-shell assumption that 1 − exp(−kt) rests on | 8 % with a shell at 5 % of the radius, 87 % at h = R/3, 156 % at the control's cap; the closed form matches the numerical integral to < 10⁻⁴ % | negligible only for thin shells: under 10 % at 5 % of the radius | pass |
 
 ## Where the resistance sits
 

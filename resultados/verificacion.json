@@ -420,13 +420,13 @@
       "es": {
         "que": "Fármaco que guarda la cubierta frente al que guarda el núcleo, que el modelo de reservorio supone despreciable",
         "contra": "el supuesto de cubierta delgada del que sale 1 − exp(−kt)",
-        "medida": "8 % con cubierta al 5 % del radio, 87 % en h = R/3, 156 % en el tope del control",
+        "medida": "8 % con cubierta al 5 % del radio, 87 % en h = R/3, 156 % en el tope del control; la forma cerrada coincide con la integral numérica a < 10⁻⁴ %",
         "tolerancia": "despreciable solo en cubiertas delgadas: menos del 10 % al 5 % del radio"
       },
       "en": {
         "que": "Drug held in the shell against the drug held in the core, which the reservoir model assumes negligible",
         "contra": "the thin-shell assumption that 1 − exp(−kt) rests on",
-        "medida": "8 % with a shell at 5 % of the radius, 87 % at h = R/3, 156 % at the control's cap",
+        "medida": "8 % with a shell at 5 % of the radius, 87 % at h = R/3, 156 % at the control's cap; the closed form matches the numerical integral to < 10⁻⁴ %",
         "tolerancia": "negligible only for thin shells: under 10 % at 5 % of the radius"
       }
     }

@@ -13,7 +13,7 @@ import {
   simular, parametros, flujoEstacionario, flujoModelo, resistencias, solubilidad,
   MOLECULAS, GROSOR, NODOS,
 } from "../src/difusion.ts";
-import { fraccionLiberada, perfil, cubiertaValida, type Particula } from "../src/liberacion.ts";
+import { fraccionLiberada, perfil, cubiertaValida, reservaCubierta, type Particula } from "../src/liberacion.ts";
 
 type Texto = {
   que: string;        // qué se comprueba
@@ -496,35 +496,46 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
 //     La derivación de 1 − exp(−kt) supone que la cubierta guarda una cantidad despreciable
 //     frente al núcleo. Eso se cumple en cubiertas delgadas y deja de cumplirse mucho antes
 //     del tope del control, así que conviene medirlo y publicarlo, no darlo por hecho.
-const holdupCapsula = (frac: number) => {
-  const d = 200;
-  const q: Particula = { arquitectura: "capsula", diametroNm: d, cubiertaNm: (d / 2) * frac, logD: -16 };
-  const a = 1 - cubiertaValida(q) / (d / 2);
-  const n = 8000; let s = 0;
+const particulaCon = (frac: number): Particula => ({
+  arquitectura: "capsula", diametroNm: 200, cubiertaNm: 100 * frac, logD: -16,
+});
+/** La misma razón por integración numérica del perfil, para contrastar la forma cerrada. */
+const holdupNumerico = (frac: number) => {
+  const q = particulaCon(frac);
+  const a = 1 - cubiertaValida(q) / 100;
+  // Simpson sobre [a, 1] exactamente: integrar sobre [0,1] metería el salto en r = a
+  // y la regla convergería despacio, midiendo su propio error y no el de la fórmula.
+  const n = 2000, h = (1 - a) / n;
+  let s = 0;
   for (let i = 0; i <= n; i++) {
-    const r = Math.max(i / n, 1e-9), w = i === 0 || i === n ? 1 : i % 2 ? 4 : 2;
-    if (r > a) s += (w * r * r * a * (1 - r)) / (r * (1 - a));
+    const r = a + i * h, w = i === 0 || i === n ? 1 : i % 2 ? 4 : 2;
+    s += (w * r * r * a * (1 - r)) / (r * (1 - a));
   }
-  return (s * (1 / n)) / 3 * 3 / a ** 3; // cubierta / núcleo
+  return ((s * h) / 3) * 3 / a ** 3;
 };
+const holdupCapsula = (frac: number) => reservaCubierta(particulaCon(frac));
 {
   const delgada = holdupCapsula(0.05);
   const enMinimo = holdupCapsula(1 / 3);
   const tope = holdupCapsula(0.45);
+  // La forma cerrada contra la integral numérica del perfil, en los tres grosores
+  const desvio = Math.max(
+    ...[0.05, 1 / 3, 0.45].map((f) => Math.abs(holdupCapsula(f) / holdupNumerico(f) - 1)),
+  );
   pruebas.push({
     id: "lib-reservorio",
     modelo: "liberacion",
-    pasa: fin(delgada, enMinimo, tope) && delgada < 0.1,
+    pasa: fin(delgada, enMinimo, tope, desvio) && delgada < 0.1 && desvio < 1e-4,
     es: {
       que: "Fármaco que guarda la cubierta frente al que guarda el núcleo, que el modelo de reservorio supone despreciable",
       contra: "el supuesto de cubierta delgada del que sale 1 − exp(−kt)",
-      medida: `${pct(delgada, 0)} con cubierta al 5 % del radio, ${pct(enMinimo, 0)} en h = R/3, ${pct(tope, 0)} en el tope del control`,
+      medida: `${pct(delgada, 0)} con cubierta al 5 % del radio, ${pct(enMinimo, 0)} en h = R/3, ${pct(tope, 0)} en el tope del control; la forma cerrada coincide con la integral numérica a ${pct(desvio, 4)}`,
       tolerancia: "despreciable solo en cubiertas delgadas: menos del 10 % al 5 % del radio",
     },
     en: {
       que: "Drug held in the shell against the drug held in the core, which the reservoir model assumes negligible",
       contra: "the thin-shell assumption that 1 − exp(−kt) rests on",
-      medida: `${pct(delgada, 0)} with a shell at 5 % of the radius, ${pct(enMinimo, 0)} at h = R/3, ${pct(tope, 0)} at the control's cap`,
+      medida: `${pct(delgada, 0)} with a shell at 5 % of the radius, ${pct(enMinimo, 0)} at h = R/3, ${pct(tope, 0)} at the control's cap; the closed form matches the numerical integral to ${pct(desvio, 4)}`,
       tolerancia: "negligible only for thin shells: under 10 % at 5 % of the radius",
     },
   });

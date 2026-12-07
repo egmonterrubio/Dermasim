@@ -44,6 +44,22 @@ export function cubiertaValida(p: Particula): number {
   return Math.min(Math.max(1, p.cubiertaNm), r * 0.45);
 }
 
+/**
+ * Fármaco que guarda la cubierta dividido entre el que guarda el núcleo, con el perfil
+ * cuasi estacionario y el núcleo lleno. El modelo de reservorio del que sale 1 − exp(−kt)
+ * supone que esta razón es despreciable; deja de serlo mucho antes del tope del control.
+ *
+ * Con a = radio del núcleo normalizado a R = 1:
+ *   cubierta = 3 ∫ r² C(r) dr sobre [a, 1] = 3a/(1−a) · (1/6 − a²/2 + a³/3)
+ *   núcleo   = a³
+ */
+export function reservaCubierta(p: Particula): number {
+  const a = 1 - cubiertaValida(p) / (p.diametroNm / 2);
+  if (a <= 0 || a >= 1) return Infinity;
+  const cubierta = ((3 * a) / (1 - a)) * (1 / 6 - (a * a) / 2 + a ** 3 / 3);
+  return cubierta / a ** 3;
+}
+
 /** Fracción liberada (0 a 1) en el tiempo t (h). */
 export function fraccionLiberada(p: Particula, tH: number): number {
   const D = 10 ** p.logD; // cm²/s
