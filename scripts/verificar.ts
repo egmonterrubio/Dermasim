@@ -37,6 +37,13 @@ const NOMBRE: Record<string, string> = {
   ibuprofeno: "Ibuprofen", testosterona: "Testosterone",
 };
 const nm = (id: string) => NOMBRE[id] ?? id;
+/**
+ * Guarda contra NaN e Infinity. En JavaScript `NaN > peor` es false, así que un valor
+ * no finito nunca actualiza el peor caso y la comprobación pasaría en silencio sin
+ * haber comprobado nada. Toda condición de aprobación va envuelta en esto.
+ */
+const fin = (...xs: number[]) => xs.every((x) => Number.isFinite(x));
+
 const num = (x: number, d = 2) => x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const pct = (x: number, d = 2) => {
   const v = 100 * x;
@@ -68,7 +75,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "piel-estacionario",
     modelo: "piel",
-    pasa: peor < 0.005,
+    pasa: fin(peor) && peor < 0.005,
     es: {
       que: "Flujo en estado estacionario que calcula la malla",
       contra: "solución analítica de las tres resistencias en serie, con la dermis de espesor finito",
@@ -101,7 +108,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "piel-sumidero",
     modelo: "piel",
-    pasa: todasPorDebajo,
+    pasa: fin(menor) && todasPorDebajo,
     es: {
       que: "Flujo simulado comparado con kp·C, la cota de sumidero perfecto",
       contra: "kp·C en serie (Potts–Guy con Cleek–Bunge), sin resistencia de la dermis",
@@ -117,41 +124,38 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   });
 }
 
-// 3. Balance de masa: lo que entra por la superficie = lo que queda dentro + lo depurado.
+// 3. Balance de masa. La entrada por la superficie ya la acumula el propio integrador
+//    en cada paso interno y con el mismo esquema implícito que la depuración, así que
+//    la comprobación se hace sobre una sola discretización. Antes se reconstruía por
+//    trapecios desde los fotogramas (que son Float32 y van a 4 pasos internos cada uno),
+//    y lo que medía era esa diferencia de método, no una pérdida de masa del solver.
 {
   let peor = 0, peorMol = "";
   for (const m of MOLECULAS) {
     if (m.mw > 1e5) continue;
-    const horas = 48, fot = 4800; // un fotograma por paso de tiempo
+    const horas = 48, fot = 240;
     const r = simular(m, horas, fot);
-    const p = parametros(m);
-    // Flujo de entrada en cada fotograma: G0·(1 − a0), con a0 = c0/Ksc
-    const dxSc = GROSOR.sc / NODOS.sc;
-    const G0 = 1 / (dxSc / (2 * p.dSc * p.kSc));
-    const escala = (p.cVehiculo * 1000) / 1e4;
-    const dt = horas / fot;
-    const a0 = (n: number) => r.c[n][0] / p.kSc;
-    let entrada = 0;
-    for (let i = 1; i <= fot; i++) entrada += ((G0 * (1 - a0(i)) + G0 * (1 - a0(i - 1))) / 2) * dt * escala;
+    const entrada = r.entrada[fot];
     const salida = r.enPiel[fot] + r.sistemica[fot];
     const err = Math.abs(entrada - salida) / salida;
-    if (err > peor) { peor = err; peorMol = m.id; }
+    if (Number.isFinite(err) && err > peor) { peor = err; peorMol = m.id; }
+    if (!Number.isFinite(err)) peor = NaN;
   }
   pruebas.push({
     id: "piel-masa",
     modelo: "piel",
-    pasa: peor < 0.01,
+    pasa: fin(peor) && peor < 1e-9,
     es: {
       que: "Masa que entra por la superficie en 48 h",
       contra: "masa que queda en la piel + masa depurada a la circulación",
-      medida: `error máximo ${pct(peor, 2)} (${peorMol})`,
-      tolerancia: "menor que 1 %",
+      medida: `error máximo ${peor.toExponential(1)} relativo (${peorMol})`,
+      tolerancia: "al nivel del redondeo, menor que 10⁻⁹",
     },
     en: {
       que: "Mass entering through the surface over 48 h",
       contra: "mass still in the skin + mass cleared into the circulation",
-      medida: `largest error ${pct(peor, 2)} (${nm(peorMol)})`,
-      tolerancia: "under 1 %",
+      medida: `largest relative error ${peor.toExponential(1)} (${nm(peorMol)})`,
+      tolerancia: "at round-off level, under 10⁻⁹",
     },
   });
 }
@@ -169,7 +173,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "piel-malla",
     modelo: "piel",
-    pasa: Math.abs(orden - 2) < 0.3 && e1 < 0.001,
+    pasa: fin(orden, e1, e2, e4) && Math.abs(orden - 2) < 0.3 && e1 < 0.001,
     es: {
       que: "Orden de convergencia en el espacio, refinando de 90 a 180 y 360 celdas",
       contra: "la misma corrida con 1440 celdas",
@@ -198,7 +202,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "piel-paso",
     modelo: "piel",
-    pasa: Math.abs(orden - 1) < 0.2,
+    pasa: fin(orden, e1, e2, e4) && Math.abs(orden - 1) < 0.2,
     es: {
       que: "Orden de convergencia en el tiempo, medido durante la latencia",
       contra: "la misma corrida con paso 2/8192 h",
@@ -238,7 +242,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "piel-paso-produccion",
     modelo: "piel",
-    pasa: peor1 < 0.02 && peorFinal < 0.001,
+    pasa: fin(peor1, peor10, peorFinal) && peor1 < 0.02 && peorFinal < 0.001,
     es: {
       que: "Error temporal que queda con el paso de 0.01 h que usa la página",
       contra: "la misma curva con un paso 64 veces más fino",
@@ -270,7 +274,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "piel-latencia",
     modelo: "piel",
-    pasa: latNum > latAna && latNum < 6 * latAna + 1,
+    pasa: fin(latNum, latAna) && latNum > latAna && latNum < 6 * latAna + 1,
     es: {
       que: "Tiempo de latencia leído de la curva de absorción",
       contra: "h²/6D del estrato córneo",
@@ -328,7 +332,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "lib-primer-orden",
     modelo: "liberacion",
-    pasa: peor < 1e-4,
+    pasa: fin(peor, k) && peor < 1e-4,
     es: {
       que: "Curva de la nanocápsula en cinco tiempos",
       contra: "1 − exp(−kt) con k = 3DR/((R−h)²h)",
@@ -358,7 +362,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "lib-minimo",
     modelo: "liberacion",
-    pasa: err < 0.01,
+    pasa: fin(err, mejor.h) && err < 0.01,
     es: {
       que: "Grosor de cubierta que da la liberación más lenta, buscado numéricamente",
       contra: "h = R/3, el mínimo de k que da la derivada",
@@ -391,7 +395,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "lib-empalme",
     modelo: "liberacion",
-    pasa: brecha < 1e-3,
+    pasa: fin(brecha, f) && brecha < 1e-3,
     es: {
       que: "Salto de la curva en τ = 10⁻³, donde el código cambia de fórmula",
       contra: "serie de Crank con 500 términos",
@@ -430,7 +434,7 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   pruebas.push({
     id: "lib-perfil",
     modelo: "liberacion",
-    pasa: peor < 0.01,
+    pasa: fin(peor) && peor < 0.01,
     es: {
       que: "Perfil radial integrado sobre el volumen de la esfera (ec. 6.18 de Crank)",
       contra: "1 − fracción liberada (ec. 6.20, una fórmula independiente)",
@@ -446,6 +450,85 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   });
 }
 
+
+// 13. Esfera: el perfil radial también se integra en la rama de tiempo corto (τ < 2·10⁻³),
+//     donde el código cambia a una aproximación PLANA. Esa aproximación sirve para dibujar
+//     una capa delgada junto a la superficie, pero no conserva el volumen de una esfera,
+//     así que aquí se mide cuánto se desvía en vez de suponer que no lo hace.
+{
+  const p: Particula = { arquitectura: "matriz", diametroNm: 200, cubiertaNm: 0, logD: -16 };
+  const D = 10 ** p.logD, R = p.diametroNm / 2 / 1e7;
+  const integra = (tH: number) => {
+    const n = 4000; let s = 0;
+    for (let i = 0; i <= n; i++) {
+      const r = Math.max(i / n, 1e-9), w = i === 0 || i === n ? 1 : i % 2 ? 4 : 2;
+      s += w * r * r * perfil(p, tH, r);
+    }
+    return (s * (1 / n)) / 3 * 3;
+  };
+  let peor = 0, peorTau = 0;
+  for (const tau of [1e-5, 1e-4, 5e-4, 1e-3, 1.9e-3]) {
+    const tH = (tau * R * R) / D / 3600;
+    const err = Math.abs(integra(tH) - (1 - fraccionLiberada(p, tH)));
+    if (!Number.isFinite(err)) { peor = NaN; break; }
+    if (err > peor) { peor = err; peorTau = tau; }
+  }
+  pruebas.push({
+    id: "lib-perfil-corto",
+    modelo: "liberacion",
+    pasa: fin(peor) && peor < 0.02,
+    es: {
+      que: "Perfil radial integrado en la rama de tiempo corto (τ < 2·10⁻³), que usa una aproximación plana",
+      contra: "1 − fracción liberada",
+      medida: `diferencia máxima ${pct(peor, 2)} de la dosis, en τ = ${peorTau}`,
+      tolerancia: "menor que 2 %: es una aproximación para dibujar, no para conservar volumen",
+    },
+    en: {
+      que: "Radial profile integrated on the short-time branch (τ < 2·10⁻³), which uses a planar approximation",
+      contra: "1 − released fraction",
+      medida: `largest difference ${pct(peor, 2)} of the dose, at τ = ${peorTau}`,
+      tolerancia: "under 2 %: it is an approximation for drawing, not for conserving volume",
+    },
+  });
+}
+
+// 14. Cápsula: ¿desde qué grosor deja de valer el supuesto del modelo de reservorio?
+//     La derivación de 1 − exp(−kt) supone que la cubierta guarda una cantidad despreciable
+//     frente al núcleo. Eso se cumple en cubiertas delgadas y deja de cumplirse mucho antes
+//     del tope del control, así que conviene medirlo y publicarlo, no darlo por hecho.
+const holdupCapsula = (frac: number) => {
+  const d = 200;
+  const q: Particula = { arquitectura: "capsula", diametroNm: d, cubiertaNm: (d / 2) * frac, logD: -16 };
+  const a = 1 - cubiertaValida(q) / (d / 2);
+  const n = 8000; let s = 0;
+  for (let i = 0; i <= n; i++) {
+    const r = Math.max(i / n, 1e-9), w = i === 0 || i === n ? 1 : i % 2 ? 4 : 2;
+    if (r > a) s += (w * r * r * a * (1 - r)) / (r * (1 - a));
+  }
+  return (s * (1 / n)) / 3 * 3 / a ** 3; // cubierta / núcleo
+};
+{
+  const delgada = holdupCapsula(0.05);
+  const enMinimo = holdupCapsula(1 / 3);
+  const tope = holdupCapsula(0.45);
+  pruebas.push({
+    id: "lib-reservorio",
+    modelo: "liberacion",
+    pasa: fin(delgada, enMinimo, tope) && delgada < 0.1,
+    es: {
+      que: "Fármaco que guarda la cubierta frente al que guarda el núcleo, que el modelo de reservorio supone despreciable",
+      contra: "el supuesto de cubierta delgada del que sale 1 − exp(−kt)",
+      medida: `${pct(delgada, 0)} con cubierta al 5 % del radio, ${pct(enMinimo, 0)} en h = R/3, ${pct(tope, 0)} en el tope del control`,
+      tolerancia: "despreciable solo en cubiertas delgadas: menos del 10 % al 5 % del radio",
+    },
+    en: {
+      que: "Drug held in the shell against the drug held in the core, which the reservoir model assumes negligible",
+      contra: "the thin-shell assumption that 1 − exp(−kt) rests on",
+      medida: `${pct(delgada, 0)} with a shell at 5 % of the radius, ${pct(enMinimo, 0)} at h = R/3, ${pct(tope, 0)} at the control's cap`,
+      tolerancia: "negligible only for thin shells: under 10 % at 5 % of the radius",
+    },
+  });
+}
 
 /* ===================== Sensibilidad a los dos parámetros peor definidos =====================
  * La profundidad del dominio dérmico y la constante de depuración son elecciones del modelo,

@@ -1,7 +1,7 @@
 {
   "fecha": "2026-12-07",
   "nodo": "v22.23.5",
-  "total": 12,
+  "total": 14,
   "sensibilidad": {
     "referencia": {
       "L": 400,
@@ -190,7 +190,7 @@
       }
     ]
   },
-  "pasan": 12,
+  "pasan": 14,
   "pruebas": [
     {
       "id": "piel-estacionario",
@@ -233,14 +233,14 @@
       "es": {
         "que": "Masa que entra por la superficie en 48 h",
         "contra": "masa que queda en la piel + masa depurada a la circulación",
-        "medida": "error máximo 0.46 % (ibuprofeno)",
-        "tolerancia": "menor que 1 %"
+        "medida": "error máximo 6.8e-13 relativo (cafeina)",
+        "tolerancia": "al nivel del redondeo, menor que 10⁻⁹"
       },
       "en": {
         "que": "Mass entering through the surface over 48 h",
         "contra": "mass still in the skin + mass cleared into the circulation",
-        "medida": "largest error 0.46 % (Ibuprofen)",
-        "tolerancia": "under 1 %"
+        "medida": "largest relative error 6.8e-13 (Caffeine)",
+        "tolerancia": "at round-off level, under 10⁻⁹"
       }
     },
     {
@@ -394,6 +394,40 @@
         "contra": "1 − released fraction (eq. 6.20, an independent formula)",
         "medida": "largest difference < 10⁻³ % of the dose, at τ = 0.1",
         "tolerancia": "under 1 % of the dose"
+      }
+    },
+    {
+      "id": "lib-perfil-corto",
+      "modelo": "liberacion",
+      "pasa": true,
+      "es": {
+        "que": "Perfil radial integrado en la rama de tiempo corto (τ < 2·10⁻³), que usa una aproximación plana",
+        "contra": "1 − fracción liberada",
+        "medida": "diferencia máxima 0.53 % de la dosis, en τ = 0.0019",
+        "tolerancia": "menor que 2 %: es una aproximación para dibujar, no para conservar volumen"
+      },
+      "en": {
+        "que": "Radial profile integrated on the short-time branch (τ < 2·10⁻³), which uses a planar approximation",
+        "contra": "1 − released fraction",
+        "medida": "largest difference 0.53 % of the dose, at τ = 0.0019",
+        "tolerancia": "under 2 %: it is an approximation for drawing, not for conserving volume"
+      }
+    },
+    {
+      "id": "lib-reservorio",
+      "modelo": "liberacion",
+      "pasa": true,
+      "es": {
+        "que": "Fármaco que guarda la cubierta frente al que guarda el núcleo, que el modelo de reservorio supone despreciable",
+        "contra": "el supuesto de cubierta delgada del que sale 1 − exp(−kt)",
+        "medida": "8 % con cubierta al 5 % del radio, 87 % en h = R/3, 156 % en el tope del control",
+        "tolerancia": "despreciable solo en cubiertas delgadas: menos del 10 % al 5 % del radio"
+      },
+      "en": {
+        "que": "Drug held in the shell against the drug held in the core, which the reservoir model assumes negligible",
+        "contra": "the thin-shell assumption that 1 − exp(−kt) rests on",
+        "medida": "8 % with a shell at 5 % of the radius, 87 % at h = R/3, 156 % at the control's cap",
+        "tolerancia": "negligible only for thin shells: under 10 % at 5 % of the radius"
       }
     }
   ]

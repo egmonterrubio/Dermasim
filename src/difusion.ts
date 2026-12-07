@@ -112,6 +112,12 @@ export type Resultado = {
   sistemica: number[];
   /** Cantidad presente en la piel, µg/cm², por fotograma */
   enPiel: number[];
+  /**
+   * Cantidad acumulada que ha entrado por la superficie, µg/cm², por fotograma.
+   * Se acumula en cada paso interno con el mismo esquema implícito que la depuración,
+   * para que el balance de masa se compruebe sobre una sola discretización.
+   */
+  entrada: number[];
 };
 
 /**
@@ -181,13 +187,15 @@ export function simular(
   const rhs = new Float64Array(N), cp = new Float64Array(N), dp = new Float64Array(N);
   const escala = concMgMl * 1000 / UM_POR_CM; // (concentración relativa · µm) → µg/cm²
 
-  const res: Resultado = { x, capa, t: [], c: [], sistemica: [], enPiel: [] };
+  const res: Resultado = { x, capa, t: [], c: [], sistemica: [], enPiel: [], entrada: [] };
   let acumulada = 0;
+  let entrada = 0;
   const guardar = (t: number) => {
     res.t.push(t);
     res.c.push(Float32Array.from(a, (ai, i) => ai * K[i]));
     res.sistemica.push(acumulada * escala);
     res.enPiel.push(a.reduce((s, ai, i) => s + ai * cap[i], 0) * escala);
+    res.entrada.push(entrada * escala);
   };
   guardar(0);
 
@@ -206,8 +214,10 @@ export function simular(
       const nuevo = new Float64Array(N);
       nuevo[N - 1] = dp[N - 1];
       for (let i = N - 2; i >= 0; i--) nuevo[i] = dp[i] - cp[i] * nuevo[i + 1];
-      // Depuración capilar acumulada en este paso
+      // Depuración capilar y entrada por la superficie, acumuladas en este mismo paso
+      // y sobre el estado recién calculado: misma discretización que resuelve el sistema.
       for (let i = 0; i < N; i++) acumulada += kcl[i] * cap[i] * nuevo[i] * dtReal;
+      entrada += G[0] * (1 - nuevo[0]) * dtReal;
       a = nuevo;
     }
     guardar(f * (horas / fotogramas));

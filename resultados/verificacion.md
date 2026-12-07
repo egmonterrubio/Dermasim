@@ -2,7 +2,7 @@
 
 # Verification and sensitivity results
 
-Run on 2026-12-07 with Node v22.23.5. 12 of 12 checks pass.
+Run on 2026-12-07 with Node v22.23.5. 14 of 14 checks pass.
 
 Verification is not validation: these checks show the equations are solved correctly, not that
 they describe a real person's skin well.
@@ -13,7 +13,7 @@ they describe a real person's skin well.
 | --- | --- | --- | --- | --- |
 | Steady-state flux computed by the mesh | analytic solution of the three resistances in series, with a dermis of finite thickness | largest error 0.010 % across five molecules (Ibuprofen) | under 0.5 % | pass |
 | Simulated flux against kp·C, the perfect-sink upper bound | kp·C in series (Potts–Guy with Cleek–Bunge), with no dermal resistance | always below it; up to 43 % lower for the most lipophilic case (Ibuprofen) | never above the bound | pass |
-| Mass entering through the surface over 48 h | mass still in the skin + mass cleared into the circulation | largest error 0.46 % (Ibuprofen) | under 1 % | pass |
+| Mass entering through the surface over 48 h | mass still in the skin + mass cleared into the circulation | largest relative error 6.8e-13 (Caffeine) | at round-off level, under 10⁻⁹ | pass |
 | Order of convergence in space, refining from 90 to 180 and 360 cells | the same run with 1440 cells | observed order 2.04; the error with the page's 90 cells is 0.0051 % | order 2 ± 0.3, as centred finite volumes should give | pass |
 | Order of convergence in time, measured during the lag phase | the same run with a 2/8192 h step | observed order 0.99 | order 1 ± 0.2, which is what implicit Euler gives | pass |
 | Time-stepping error left at the 0.01 h step the page uses | the same curve with a step 64 times finer | up to 1.46 % once absorption reaches 1 % of the total (Caffeine); 0.176 % past 10 %; 0.0033 % at 24 h | under 2 % along the useful curve and under 0.1 % at the 24 h readout | pass |
@@ -23,6 +23,8 @@ they describe a real person's skin well.
 | Shell thickness giving the slowest release, found by numerical search | h = R/3, the minimum of k from the derivative | 33.33 nm against 33.33 nm | within 1 % | pass |
 | Jump in the curve at τ = 10⁻³, where the code switches formulas | Crank series with 500 terms | gap < 10⁻⁴ % of the dose; the curve reads 10.40 % there | under 0.1 % of the dose | pass |
 | Radial profile integrated over the sphere's volume (Crank eq. 6.18) | 1 − released fraction (eq. 6.20, an independent formula) | largest difference < 10⁻³ % of the dose, at τ = 0.1 | under 1 % of the dose | pass |
+| Radial profile integrated on the short-time branch (τ < 2·10⁻³), which uses a planar approximation | 1 − released fraction | largest difference 0.53 % of the dose, at τ = 0.0019 | under 2 %: it is an approximation for drawing, not for conserving volume | pass |
+| Drug held in the shell against the drug held in the core, which the reservoir model assumes negligible | the thin-shell assumption that 1 − exp(−kt) rests on | 8 % with a shell at 5 % of the radius, 87 % at h = R/3, 156 % at the control's cap | negligible only for thin shells: under 10 % at 5 % of the radius | pass |
 
 ## Where the resistance sits
 

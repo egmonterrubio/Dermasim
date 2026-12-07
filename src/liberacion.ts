@@ -93,7 +93,12 @@ export function perfil(p: Particula, tH: number, rRel: number): number {
     const quedan = 1 - fraccionLiberada(p, tH);
     const rNucleo = 1 - cubiertaValida(p) / (p.diametroNm / 2);
     if (rRel <= rNucleo) return quedan;
-    return quedan * (1 - (rRel - rNucleo) / (1 - rNucleo));
+    // En la cubierta, el perfil cuasi estacionario de una capa ESFÉRICA, no una recta:
+    // ∇²C = 0 en esfera da C(r) = A + B/r, y con C(a) = C_núcleo y C(R) = 0,
+    //   C(r) = C_núcleo · a(R − r) / (r(R − a))
+    // con a = radio del núcleo y R = radio exterior, aquí normalizados a R = 1.
+    const a = rNucleo;
+    return (quedan * (a * (1 - rRel))) / (rRel * (1 - a));
   }
   const D = 10 ** p.logD;
   const R = p.diametroNm / 2 / NM_POR_CM;
