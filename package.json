@@ -2,22 +2,6 @@
   "name": "dermasim",
   "version": "2.0.0",
   "description": "Educational models of dermal transport and controlled release from nanoparticles, with a reproducible verification suite.",
-  "license": "MIT",
-  "author": "Enrique Gonzalez Monterrubio",
-  "type": "module",
-  "exports": {
-    "./difusion": "./src/difusion.ts",
-    "./liberacion": "./src/liberacion.ts"
-  },
-  "files": [
-    "src",
-    "scripts",
-    "docs",
-    "resultados"
-  ],
-  "scripts": {
-    "verificar": "node --experimental-strip-types scripts/verificar.ts"
-  },
   "keywords": [
     "skin",
     "percutaneous absorption",
@@ -26,11 +10,53 @@
     "nanoparticles",
     "pharmacokinetics"
   ],
+  "homepage": "https://egmonterrubio.com/lab",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/egmonterrubio/Dermasim.git"
   },
+  "bugs": {
+    "url": "https://github.com/egmonterrubio/Dermasim/issues"
+  },
+  "license": "MIT",
+  "author": "Enrique Gonzalez Monterrubio",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./difusion": {
+      "types": "./dist/difusion.d.ts",
+      "import": "./dist/difusion.js"
+    },
+    "./liberacion": {
+      "types": "./dist/liberacion.d.ts",
+      "import": "./dist/liberacion.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "scripts",
+    "docs",
+    "resultados",
+    "CITATION.cff",
+    "LICENSE-docs"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "verificar": "node --experimental-strip-types scripts/verificar.ts",
+    "prepublishOnly": "npm run build && npm run verificar"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
   "engines": {
-    "node": ">=22.6"
+    "node": ">=18"
   }
 }

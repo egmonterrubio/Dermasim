@@ -38,19 +38,16 @@ Both run entirely in the browser, on the code in this repository, with no server
 
 ## Quick start
 
-Node 22.6 or newer. No dependencies.
-
 ```bash
-git clone https://github.com/egmonterrubio/Dermasim
-cd Dermasim
-npm run verificar
+npm install dermasim
 ```
 
-That runs all 14 checks and rewrites `resultados/verificacion.json` and
-`resultados/verificacion.md`.
+No runtime dependencies. The published package ships compiled ES modules with TypeScript
+declarations, so it runs on Node 18 or newer and in any bundler; the TypeScript source is
+included too, because reading it is part of the point.
 
 ```ts
-import { simular, parametros, flujoModelo, resistencias } from "./src/difusion.ts";
+import { simular, parametros, flujoModelo, resistencias } from "dermasim/difusion";
 
 const ibuprofeno = { mw: 206.28, logP: 3.97 };
 const p = parametros(ibuprofeno);
@@ -61,13 +58,33 @@ simular(ibuprofeno, 24, 240);    // 24 h of exposure in 240 frames
 ```
 
 ```ts
-import { fraccionLiberada, reservaCubierta } from "./src/liberacion.ts";
+import { fraccionLiberada, reservaCubierta } from "dermasim/liberacion";
 
 const capsula = { arquitectura: "capsula", diametroNm: 200, cubiertaNm: 15, logD: -16 } as const;
 
 fraccionLiberada(capsula, 24);   // fraction released at 24 h
 reservaCubierta(capsula);        // drug held in the shell / drug held in the core
 ```
+
+Both models are also reachable as namespaces from the root, which keeps it obvious which
+one you are calling:
+
+```ts
+import { difusion, liberacion } from "dermasim";
+```
+
+To run the checks yourself, which is the point of the suite, clone the repository instead.
+That path needs Node 22.6 or newer, because the checks run straight from the TypeScript
+source:
+
+```bash
+git clone https://github.com/egmonterrubio/Dermasim
+cd Dermasim
+npm run verificar
+```
+
+That runs all 16 checks and rewrites `resultados/verificacion.json` and
+`resultados/verificacion.md`.
 
 ## Scientific models
 
@@ -154,7 +171,7 @@ thin exactly where the minimum sits. The simulator says so on screen once the sh
 
 ## Verification
 
-`npm run verificar` runs 14 checks against analytic solutions, against mass balance, and against
+`npm run verificar` runs 16 checks against analytic solutions, against mass balance, and against
 the model itself as the mesh and time step refine. Machine-readable results in
 [`resultados/verificacion.json`](resultados/verificacion.json), the same tables as markdown in
 [`resultados/verificacion.md`](resultados/verificacion.md). The highlights:
@@ -272,6 +289,9 @@ what you think is off and why; if it touches the models, say which check would c
 
 Pull requests are welcome too. Run `npm run verificar` before opening one — the committed results
 in `resultados/` should match what the script produces on your machine.
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) has the setup, what makes a check worth adding, and two
+mistakes this suite has already made that are easy to repeat.
 
 ## References
 
