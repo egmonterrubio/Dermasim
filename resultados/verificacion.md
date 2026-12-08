@@ -2,7 +2,7 @@
 
 # Verification and sensitivity results
 
-Run on 2026-12-08 with Node v22.23.5. 16 of 16 checks pass.
+Run on 2026-12-08 with Node v24.16.0. 16 of 16 checks pass.
 
 Verification is not validation: these checks show the equations are solved correctly, not that
 they describe a real person's skin well.

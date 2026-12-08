@@ -1,6 +1,6 @@
 {
   "name": "dermasim",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Educational models of dermal transport and controlled release from nanoparticles, with a reproducible verification suite.",
   "keywords": [
     "skin",
