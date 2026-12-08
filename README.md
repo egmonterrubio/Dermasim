@@ -34,7 +34,17 @@ for the trade-offs, and by anyone who wants to check the arithmetic behind a cla
 
 Both run entirely in the browser, on the code in this repository, with no server.
 
-<!-- TODO: capturas de los dos simuladores, en docs/img/ -->
+### Skin absorption
+
+![The skin absorption simulator: a cross-section of skin with the molecule crossing it, the
+controls for molecular weight and log P, the readouts for permeability, lag time and steady-state
+flux, and the cumulative curve over 24 hours.](docs/img/simulador-piel.png)
+
+### Controlled release
+
+![The controlled release simulator: a cross-section of a nanocapsule with its core and shell, the
+controls for diameter, shell thickness and polymer density, the readouts for half-release time and
+fraction released, and the release curve on a log time axis.](docs/img/simulador-liberacion.png)
 
 ## Quick start
 
@@ -268,7 +278,7 @@ Ordered by how much each would change what the models can honestly claim.
 ## Citation
 
 > Gonzalez Monterrubio, E. (2026). *dermasim: educational models of dermal transport and
-> controlled release* (Version 2.1.0) [Computer software]. Zenodo.
+> controlled release* (Version 2.0.0) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.24946357
 
 Two DOIs, for two different jobs:
