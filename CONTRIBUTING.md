@@ -5,8 +5,19 @@ most useful kind.
 
 ## Running the checks
 
-The verification suite runs straight from the TypeScript source, so it needs Node 22.6 or
-newer. The published package does not: it ships compiled JavaScript and runs on Node 18+.
+The verification suite runs straight from the TypeScript source, so it needs Node 22.18 or
+newer — that is where Node strips types with no flag. The published package does not: it ships
+compiled JavaScript and runs on Node 18+.
+
+TypeScript is pinned to the 5.x line on purpose. TypeScript 7 ships a native compiler as
+nineteen platform-specific optional dependencies, which makes `package-lock.json` resolve
+differently on each operating system; a lockfile written on Linux then fails on an Apple
+Silicon Mac. The 5.x line is plain JavaScript and the lockfile is portable.
+
+`tsconfig.json` sets `erasableSyntaxOnly`, so `npm run build` fails on any syntax Node cannot
+strip — an `enum`, a `namespace` with runtime code, a parameter property. That keeps the source
+runnable by `npm run verificar` instead of letting it drift into something only `tsc` can
+execute.
 
 ```bash
 git clone https://github.com/egmonterrubio/Dermasim

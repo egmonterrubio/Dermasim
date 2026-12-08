@@ -74,8 +74,8 @@ import { difusion, liberacion } from "dermasim";
 ```
 
 To run the checks yourself, which is the point of the suite, clone the repository instead.
-That path needs Node 22.6 or newer, because the checks run straight from the TypeScript
-source:
+That path needs Node 22.18 or newer, because the checks run straight from the TypeScript
+source, and that is the version where Node strips types without a flag:
 
 ```bash
 git clone https://github.com/egmonterrubio/Dermasim

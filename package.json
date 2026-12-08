@@ -50,11 +50,11 @@
   ],
   "scripts": {
     "build": "tsc",
-    "verificar": "node --experimental-strip-types scripts/verificar.ts",
+    "verificar": "node scripts/verificar.ts",
     "prepublishOnly": "npm run build && npm run verificar"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "typescript": "~5.9.3"
   },
   "engines": {
     "node": ">=18"
