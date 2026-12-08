@@ -251,7 +251,7 @@ Ordered by how much each would change what the models can honestly claim.
 ## Citation
 
 > Gonzalez Monterrubio, E. (2026). *dermasim: educational models of dermal transport and
-> controlled release* (Version 1.0.0) [Computer software]. Zenodo.
+> controlled release* (Version 2.0.0) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.24946357
 
 Two DOIs, for two different jobs:
