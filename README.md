@@ -46,6 +46,22 @@ flux, and the cumulative curve over 24 hours.](docs/img/simulador-piel.png)
 controls for diameter, shell thickness and polymer density, the readouts for half-release time and
 fraction released, and the release curve on a log time axis.](docs/img/simulador-liberacion.png)
 
+## Teaching
+
+A problem set built on the simulators, ready to assign as it stands.
+
+| | |
+|---|---|
+| [`problem-set.md`](docs/teaching/problem-set.md) | Eight problems; the first seven need no installation. Each has an answer that is easy to state and hard to guess, and several have an intuitive answer that is wrong. |
+| [`instructor-notes.md`](docs/teaching/instructor-notes.md) | Answer key, where the set fits in a syllabus, and what each problem is for. |
+| [`answers.mjs`](docs/teaching/answers.mjs) | Regenerates every number in the key from this package, so a future version cannot leave the key quietly stale. |
+
+Written for a 90-minute computer lab or a week's take-home set in pharmaceutics, biopharmaceutics,
+dermal and transdermal delivery, or transport phenomena in biological systems. Released under
+CC BY 4.0: adapt it for your course, including commercially, with attribution.
+
+Four of the problems end on a limitation of the models rather than a number, which is deliberate.
+
 ## Quick start
 
 ```bash
