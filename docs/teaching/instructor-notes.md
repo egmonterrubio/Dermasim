@@ -15,7 +15,7 @@ Answer key and teaching notes for *Skin absorption and controlled release: a pro
 | Prerequisites | Fick's first law, the idea of a partition coefficient, resistances in series |
 | Time | 90 minutes as a guided computer lab, or one week as a take-home set |
 | Preparation | None. The simulators run in a browser with no account and no installation |
-| Problem 8 | Optional, and needs Node 18+ |
+| Problem 8 | Optional. Part (a) runs on Node 18+; part (b) needs Node 22.18+, which strips TypeScript types without a flag |
 
 Problems 1–5 use the skin absorption simulator; 6 and 7 use the controlled release simulator.
 Problems 2, 4, 6 and 7 each end on a limitation of the model, which is deliberate. If you are
