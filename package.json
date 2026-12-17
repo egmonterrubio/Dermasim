@@ -1,6 +1,6 @@
 {
   "name": "dermasim",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Educational models of dermal transport and controlled release from nanoparticles, with a reproducible verification suite.",
   "keywords": [
     "skin",
@@ -50,7 +50,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "verificar": "node scripts/verificar.ts",
+    "verificar": "node scripts/verificar.mjs",
     "prepublishOnly": "npm run build && npm run verificar"
   },
   "devDependencies": {

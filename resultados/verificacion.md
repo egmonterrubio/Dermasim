@@ -2,7 +2,7 @@
 
 # Verification and sensitivity results
 
-Run on 2026-12-08 with Node v24.16.0. 16 of 16 checks pass.
+Run on 2026-12-17 with Node v22.24.0. 16 of 16 checks pass.
 
 Verification is not validation: these checks show the equations are solved correctly, not that
 they describe a real person's skin well.
@@ -17,7 +17,7 @@ they describe a real person's skin well.
 | Order of convergence in space, refining from 90 to 180 and 360 cells | the same run with 1440 cells | observed order 2.04; the error with the page's 90 cells is 0.0051 % | order 2 ± 0.3, as centred finite volumes should give | pass |
 | Order of convergence in time, measured during the lag phase | the same run with a 2/8192 h step | observed order 0.99 | order 1 ± 0.2, which is what implicit Euler gives | pass |
 | Time-stepping error left at the 0.01 h step the page uses | the same curve with a step 64 times finer | up to 1.46 % once absorption reaches 1 % of the total (Caffeine); 0.176 % past 10 %; 0.0033 % at 24 h | under 2 % along the useful curve and under 0.1 % at the 24 h readout | pass |
-| Lag time read off the absorption curve | h²/6D for the stratum corneum | 2.44 h against 1.92 h analytic for the stratum corneum alone | same order; the gap is epidermis and dermis filling up | pass |
+| Lag time read off the curve, for the five in-domain molecules | h²/6D for the stratum corneum, and the recorded ratios | ratios from 1.27 to 2.54; furthest from its reference is Testosterone, by 0.003 % | above the analytic value for all five, ratio under 3, and each ratio within 2 % of the recorded one | pass |
 | Concentration available in the vehicle | min(1 % nominal, solubility from the general equation) | 6 of 6 example molecules | all of them | pass |
 | Nanocapsule curve at five times | 1 − exp(−kt) with k = 3DR/((R−h)²h) | largest deviation < 10⁻⁴ % | under 0.01 % | pass |
 | Shell thickness giving the slowest release, found by numerical search | h = R/3, the minimum of k from the derivative | 33.33 nm against 33.33 nm | within 1 % | pass |

@@ -25,30 +25,32 @@ traceable to its own commit.
 
 | | |
 |---|---|
-| Frozen state | commit `ca542adea4d6433b9d79b1096d08f99d947a565c` — the state whose hashes §3.3 records |
+| Frozen state | the tagged commit itself — every path in §2 changes together in it |
 | Branch | `master` |
-| Tag | `baseline-prometheus-2026-12-09` |
-| Tag points at | the commit that adds this file and `.nvmrc`, one commit after the frozen state |
-| Package version | 2.1.0 |
+| Tag | `baseline-prometheus-2026-12-17` |
+| Package version | 2.2.0 |
 | Concept DOI | [10.5281/zenodo.24946357](https://doi.org/10.5281/zenodo.24946357) |
-| Version DOI | `v2.1.0`'s Zenodo version DOI — see §3.4 |
-| Frozen on | 2026-12-09 |
+| Version DOI | `v2.2.0`'s Zenodo version DOI — see §3.4 |
+| Frozen on | 2026-12-17 |
+| Supersedes | the freeze of 2026-12-09, tag `baseline-prometheus-2026-12-09`, package version 2.1.0 |
 
-The two commits between tag `v2.1.0` and the frozen state (`d0c563a`, `ca542ad`) touch only the
-README and the screenshots in `docs/img/`. **The physics core and the verification suite at this
-freeze are byte-identical to `v2.1.0`.** The scientific state frozen here is the released 2.1.0
-state.
+**This freeze replaces an earlier one.** The 2026-12-09 record is preserved byte-exact at its own
+tag; read it there rather than reconstructing it from git history. It was superseded because an
+audit of the code found sixteen defects, of which fourteen were fixed and two were documented as
+properties of the model (§10). The physics of the skin and release models is unchanged: of the
+sixteen verification results, fifteen are byte-identical to the previous freeze and one — the lag
+time check — changed because the check itself was rewritten.
 
-**On the two commits.** The tag deliberately points one commit past the frozen state, at the commit
-that introduces this file and `.nvmrc`, so that checking out the tag yields the baseline document
-rather than a repository that does not yet describe its own freeze. Every path listed as frozen in
-§2 is byte-identical between the two commits, and the hashes in §3.3 hold for both; the tagged
-commit adds two new files and changes none. The tagged commit's own SHA is deliberately **not**
-recorded here — a document cannot contain the hash of the commit that contains it. Resolve it with:
+The tagged commit's own SHA is deliberately **not** recorded here — a document cannot contain the
+hash of the commit that contains it. Resolve it with:
 
 ```sh
-git rev-parse baseline-prometheus-2026-12-09
+git rev-parse baseline-prometheus-2026-12-17
 ```
+
+Unlike the previous freeze, the frozen state and the tagged commit are the same commit: the fixes,
+the regenerated results and this document all land together, so there is no one-commit offset to
+explain.
 
 ## 2. Scope of the freeze
 
@@ -63,8 +65,9 @@ scientific surface is frozen.
 | `src/liberacion.ts` | release models |
 | `src/index.ts` | public API surface |
 | `scripts/verificar.ts` | the verification suite itself |
-| `resultados/verificacion.json` | recorded results, machine-readable |
-| `resultados/verificacion.md` | recorded results, human-readable |
+| `scripts/verificar.mjs` | the runtime guard that starts it (§3.2) |
+| `resultados/verificacion.json` | recorded results, machine-readable — hashed **by content**, see §3.3 |
+| `resultados/verificacion.md` | recorded results, human-readable — hashed **by content**, see §3.3 |
 | `docs/metodologia.md` | the stated assumptions |
 | `package.json` | **dependencies, `engines`, and the `scripts` entries that determine how the suite runs** |
 | `package-lock.json` | the resolved dependency tree the results were produced under |
@@ -88,14 +91,14 @@ a baseline; it is a souvenir. Every result in §5 was re-run during this freeze.
 **All 16 checks regenerate, and the numbers are bit-for-bit identical to the committed ones, across
 two different major versions of Node.**
 
-| | Original record | Freeze re-run |
+| | Previous freeze | This freeze |
 |---|---|---|
-| Date | 2026-12-08 | 2026-12-09 |
-| Node | v24.16.0 | v22.23.5 |
-| npm | not recorded | 10.9.9 |
-| OS / arch | **not recorded** | Linux 6.8.0 aarch64 |
+| Date | 2026-12-09 | 2026-12-17 |
+| Node | v22.23.5 | v22.24.0 |
+| npm | 10.9.9 | 10.9.9 |
+| OS / arch | Linux 6.8.0 aarch64 | Linux 6.8.0 aarch64 |
 | Checks passing | 16 / 16 | 16 / 16 |
-| Numerical output | — | identical to the committed `verificacion.json` except the `fecha` and `nodo` fields |
+| Numerical output | — | fifteen of sixteen checks byte-identical to the previous freeze; `piel-latencia` changed because the check was rewritten (§10) |
 
 Every result in §5 is therefore marked `REPRODUCED`. None is `CLAIMED`.
 
@@ -113,39 +116,67 @@ The only dependency is the TypeScript compiler (`typescript 5.9.3`, resolved int
 libraries. That is the main reason the results are stable — there is no solver library underneath
 whose defaults can shift between versions.
 
-`.nvmrc` pins **24.16.0**, the runtime that produced the committed results. 22.23.5 is also known
-to work.
+`.nvmrc` pins **24.16.0**. 22.23.5 and 22.24.0 are also known to work; the results in §5 were
+regenerated on 22.24.0 and are byte-identical in content to those produced on 24.16.0.
 
-**Known defect in the declared environment.** `package.json` declares `engines.node: ">=18"`, but
-`npm run verificar` executes `node scripts/verificar.ts` directly, which requires the runtime to
-strip TypeScript types. Node 18 and 20 cannot do this and the suite cannot run on them. The
-declared range overstates what is supported; the real floor should be measured and the field
-corrected after the freeze.
+**Two Node floors, and they are different.** The previous freeze recorded `engines.node: ">=18"` as
+a defect. That was a misreading: `engines` governs installation of the **published package**, which
+is compiled JavaScript and genuinely runs on Node 18, so `>=18` is correct and stays. The real floor
+is higher only for the **verification suite**, which runs straight from TypeScript and needs a
+runtime that strips types without a flag — Node 22.18 or newer. Raising `engines` would wrongly
+block consumers who only import `dist`.
+
+What was actually missing was a clear failure. On Node 18 or 20 the suite died with a bare
+`SyntaxError`, because the file cannot even be parsed before any version check inside it could run.
+`npm run verificar` now starts at `scripts/verificar.mjs`, plain JavaScript that any Node can read,
+which checks the version, explains the two floors and exits 1 before importing the TypeScript.
 
 ### 3.3 Integrity hashes
 
-SHA-256 of every frozen path, so that later drift is detectable without consulting git history:
+**The previous freeze had a design defect here, and this is the fix.** It hashed
+`resultados/verificacion.json` and `resultados/verificacion.md` directly — but `npm run verificar`
+rewrites both on every run with a fresh `fecha` and `nodo`. The documented verification procedure
+therefore invalidated two of the nine hashes it was supposed to confirm, so the baseline could not
+be checked without breaking it. Running the suite now leaves every hash below intact.
+
+Two tiers. **Direct** SHA-256 for the files the suite does not write:
 
 ```
-7f1932469335a79529327e1ac793786ee71fc8b415e6a21df24da64b7a07ab39  src/difusion.ts
-4c642698051fbdd81b43848a0c38691268b099314e042d8bde6241819b0913c4  src/liberacion.ts
+c0caac81155c1face5c5848c1de5e3b85a13bce6da4fa30deacc8d3c1f591044  src/difusion.ts
+223c8c4593534f69c6a80f39ef7868ee56f8735be58fe0d8244ec6b9733f14f1  src/liberacion.ts
 d1cee1971c17b944910b4686b03c49dfdf5c802b7f2be8a572ac4741010dc5ad  src/index.ts
-62caee265effe3709b61328eeb4f7230975e6091e164faf3b3ef705a345713cb  scripts/verificar.ts
-5efbd4e2876d0766dddbb3a65a06dc1d01d406d710f00ecc0342a25671f88745  resultados/verificacion.json
-13593963db627a140676976a3c9bb43eb584332abdc29d363a39440f63bbb735  resultados/verificacion.md
-65c6139cb00cd45152d81d901f71fb9470439362c886d54be4115f3a1885708f  docs/metodologia.md
-5908543b56685cd37a2871efb01315cf8733ea0600d539ed4a3f919154099502  package.json
-2e2c2b114ca6c94674826134f394a63561c9c6f13daf99090b06c70e5e20c415  package-lock.json
+4a78cdd7920893f5a79040743eaf60dde459bc51e1f1572ca1da65c05adf34c1  scripts/verificar.ts
+f76dcc90e8f686284a70aa61f6b0394867856fcb38fb7a3a114a335b49c22abc  scripts/verificar.mjs
+84a73c0c20002638fdf431f3b7fb660d116a4e65175bc4310ce8c9b0a8709b3d  docs/metodologia.md
+664c87d7e9cbadc12d73874d70a3f0e144b1cdcf49c6620342c87642fb0cbfdb  package.json
+1bcaff10dc9488a461efa34052d46b65590fa7da70db672258945da776646af2  package-lock.json
+2722b61f414f07f08be7f1f1316012813818f26f1c40d6a24a748686cec7d2ff  .nvmrc
 ```
-
-`.nvmrc` is excluded: it is created by this freeze, so it has no pre-freeze hash.
-
-Recompute with:
 
 ```sh
-shasum -a 256 src/difusion.ts src/liberacion.ts src/index.ts scripts/verificar.ts \
-  resultados/verificacion.json resultados/verificacion.md docs/metodologia.md \
-  package.json package-lock.json
+shasum -a 256 src/difusion.ts src/liberacion.ts src/index.ts \
+  scripts/verificar.ts scripts/verificar.mjs docs/metodologia.md \
+  package.json package-lock.json .nvmrc
+```
+
+**Content** SHA-256 for the two files the suite regenerates, computed with the run stamp removed —
+the `fecha` and `nodo` fields of the JSON, the `Run on …` line of the Markdown. These hold across
+any number of re-runs on any machine, and a change in one means a numerical result moved:
+
+```
+d7a546391344ce38db9c52f90eafa13a1d8ec40c9377154aab9670a8bbfc7979  resultados/verificacion.json
+f920606c759a424352acd94511f39f21481d7c57a27730f2837e16c7940c5472  resultados/verificacion.md
+```
+
+```sh
+python3 - <<'EOF'
+import json, hashlib, io, re
+d = json.load(io.open("resultados/verificacion.json", encoding="utf-8"))
+d.pop("fecha", None); d.pop("nodo", None)
+print(hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
+md = re.sub(r"^Run on .*$", "", io.open("resultados/verificacion.md", encoding="utf-8").read(), flags=re.M)
+print(hashlib.sha256(md.encode()).hexdigest())
+EOF
 ```
 
 ### 3.4 Version DOI
@@ -153,18 +184,15 @@ shasum -a 256 src/difusion.ts src/liberacion.ts src/index.ts scripts/verificar.t
 `CITATION.cff` records only the concept DOI, which always resolves to the latest version. A freeze
 needs a reference to a specific deposit.
 
-**Resolved: use `v2.1.0`'s Zenodo version DOI, with its scientific equivalence to this commit
-documented here.** No new deposit is minted. The two commits between `v2.1.0` and the frozen commit
-(`d0c563a`, `ca542ad`) touch only `README.md` and two screenshots in `docs/img/`; every path listed
-as frozen in §2 is byte-identical between the two. Cutting a release here would create a DOI whose
-only distinction from the previous one is documentation, which makes the archive harder to read
-rather than easier.
+**This freeze needs its own deposit.** The reasoning that let the previous freeze reuse `v2.1.0`'s
+DOI — that the frozen scientific surface was byte-identical — no longer applies: `src/`,
+`scripts/`, `docs/metodologia.md` and the recorded results all changed. Release **v2.2.0** and
+record its version DOI.
 
-The precise identifier of the frozen state is therefore not the DOI but the commit SHA in §1
-together with the hashes in §3.3. The DOI provides the citable archival deposit; the hashes provide
-the exactness.
+The precise identifier of the frozen state is still not the DOI but the tagged commit together with
+the hashes in §3.3. The DOI provides the citable archival deposit; the hashes provide the exactness.
 
-> **To be filled in:** `v2.1.0`'s version DOI, from its Zenodo deposit page. The concept DOI in §1
+> **To be filled in:** `v2.2.0`'s version DOI, from its Zenodo deposit page. The concept DOI in §1
 > is not a substitute — it resolves to whatever version is latest, which will drift away from this
 > freeze.
 
@@ -173,12 +201,15 @@ the exactness.
 ```sh
 git clone https://github.com/egmonterrubio/Dermasim.git
 cd Dermasim
-git checkout baseline-prometheus-2026-12-09
+git checkout baseline-prometheus-2026-12-17
 nvm use                 # or any runtime that strips TypeScript types; see §3.2
 npm ci                  # installs typescript 5.9.3 from package-lock.json
 npm run verificar       # regenerates resultados/verificacion.{json,md}
-git diff -- resultados/ # should show only the fecha and nodo fields
 ```
+
+The run rewrites the stamp in those two files, so `git diff -- resultados/` will show the `fecha`
+and `nodo` fields changing. That is expected and is exactly why they are hashed by content: verify
+with the content hashes in §3.3, which must come out unchanged, rather than with `git diff`.
 
 ## 4. Assumptions and their empirical signatures
 
@@ -231,8 +262,9 @@ curvature is produced by the clearance term rather than by any spatial variation
 for any solute melting above 25 °C. It does **not** follow that the result bounds the *measured*
 solubility from above: the correlation itself carries uncertainty, so the estimate can fall below a
 real measurement. What the truncated form computes is the solubility of the hypothetical liquid
-solute. The word "upper bound" in `docs/metodologia.md:107` is wrong for this reason and is
-recorded as debt in §7, not silently edited.
+solute. `docs/metodologia.md` called this an "upper bound" at the previous freeze, which was wrong
+for this reason; it now states the liquid-state reading, and the exported `solubilidad` function
+carries the same warning with the urea figure that shows how far the estimate can run.
 
 ### 4.2 Release from a particle
 
@@ -359,22 +391,22 @@ it should be recorded for each record, not applied generically.
 ## 7. Known debt at the time of freezing
 
 Recorded so that a later reader can tell what was already known from what was discovered later.
-Items 1–3 are documentation errors and should be corrected in a commit *after* the tag, so the
-baseline stays a faithful snapshot.
+The six items carried by the previous freeze are resolved except two; §10 lists everything the
+audit changed.
 
-1. `docs/metodologia.md:107` calls the truncated solubility estimate an "upper bound". It bounds
-   the full correlation's output, not the measured solubility (§4.1, A8).
-2. `engines.node: ">=18"` overstates supported runtimes (§3.2).
-3. The header comment of `scripts/verificar.ts` is stale: it refers to `src/lib/difusion.ts` and
-   `src/lib/liberacion.ts`, while the files are at `src/difusion.ts` and `src/liberacion.ts`. It
-   also documents invocation with `--experimental-strip-types`, which `package.json` omits.
-4. `K_sc = P^0.7` is attributed only in a source comment, hedged, and absent from the reference
-   list (§8). **Deliberately left unchanged**: the correlation is part of the frozen model, and its
-   provenance is to be traced rather than patched.
-5. Assumptions A1, A3, A5, A7, A9, A10, B2, B3 and B4 have no check that would detect their
+1. `K_sc = P^0.7` is attributed only in a source comment, hedged as "p. ej. Raykar et al. 1988",
+   and absent from both `docs/metodologia.md` and the README reference list (§8). **Deliberately
+   left unchanged**: the correlation is part of the frozen model, and its provenance is to be
+   traced rather than patched.
+2. Assumptions A1, A3, A5, A7, A9, A10, B2, B3 and B4 have no check that would detect their
    violation. Several are not testable without experimental data, but the absence should be
    explicit rather than inferred.
-6. The original verification run's OS and architecture were never recorded (§3.1).
+3. The lag-time check is now a **regression** check against ratios recorded on this mesh and time
+   step, not a comparison against an independent analytic value for the three-layer lag. Deriving
+   that value is real work and belongs in the model, not the suite; until it exists, a change to
+   `NODOS` or `dtMax` requires re-recording the reference ratios by hand.
+4. `Bos & Meinardi (2000)` stays cited in `src/difusion.ts` as context, explicitly marked as not
+   implemented. A reader who wants the 500 Da rule enforced will not find it in the code.
 
 ## 8. Bibliographic dependencies
 
@@ -497,7 +529,54 @@ A validation set is therefore not simply a list of measurements. It is a list of
 provenance attached, and the provenance audit is a prerequisite for the first comparison, not a
 later appendix.
 
+## 10. What the audit changed
+
+Sixteen defects were found by reading and running the code. Fourteen were fixed; two were
+documented as properties of the model, because fixing them would mean replacing predicted
+transport parameters with measured ones — a different model, not a bug fix.
+
+### Documented, not changed
+
+| # | Finding | Disposition |
+|---|---|---|
+| 1 | The lag time scales **linearly** with stratum corneum thickness, not quadratically: `D_sc` is derived backwards as `k_p,sc·h/K_sc`, so the `h` cancels. Measured 0.960 / 1.920 / 3.839 / 7.678 h at 7.5 / 15 / 30 / 60 µm — a factor of exactly 2.000 per doubling | documented in `docs/metodologia.md`, the README and the `latencia` field; the `h²/6D` label kept but qualified |
+| 2 | A **thicker** viable epidermis gives a **higher** flux: `h_ve` never enters the aqueous resistance but does set `D_aq`, hence λ and the dermal conductance. Ibuprofen flux rises 1.771 → 2.227 µg/cm²/h as `h_ve` goes 50 → 200 µm | same three places; a sensitivity sweep over `h_ve` does not measure what it appears to |
+
+Both are consequences of the same choice — deriving diffusivities from permeabilities — and both
+bear directly on any reading of the transient, so they are recorded rather than buried.
+
+### Fixed
+
+| # | Finding | Fix |
+|---|---|---|
+| 3 | `piel-latencia` accepted anything under `6·latAna + 1`, a 6.5× band around an observed 2.44 h, so a regression that tripled the lag would pass | rewritten: the numerical lag must exceed the analytic one, the ratio must stay under 3, and each ratio must sit within 2 % of a recorded reference |
+| 4 | That check ran on one molecule written in as magic numbers, duplicating `MOLECULAS["cafeina"]`, while every other skin check loops over the array | now loops over all five in-domain molecules, referencing `MOLECULAS` |
+| 5 | `npm run verificar` rewrites the two result files on every run, so the documented procedure invalidated two of the nine integrity hashes | the two regenerated files are hashed **by content** with the run stamp stripped (§3.3) |
+| 6 | On Node 18 or 20 the suite failed with a bare `SyntaxError`, and `engines.node` appeared to contradict the docs | `scripts/verificar.mjs`, plain JavaScript, checks the version and explains both floors; `engines` stays `>=18`, which is correct for the published package (§3.2) |
+| 7 | Four header comments pointed at `src/lib/difusion.ts` and `src/lib/liberacion.ts`, paths that have not existed | corrected in `src/difusion.ts`, `src/liberacion.ts` and `scripts/verificar.ts` |
+| 8 | `Bos & Meinardi (2000)` was listed among the model's ingredients for the 500 Da rule, which the code never implements — `DOMINIO.mwMax` is 1000 and no 500 appears in `src/` | relabelled as context and marked **not implemented**, with the drop attributed to the `−0.0061·M` term where it belongs |
+| 9 | `solubilidad` returns physically impossible values with no guard: urea gives 24 467 mg/mL, above the density of water, against ~1 080 mg/mL measured | documented on the exported function with the urea figure, and the "upper bound" reading corrected wherever it appeared |
+| 10 | `Parametros.latencia` returns `Infinity` out of domain with no flag, while its sibling `resistencias` returns `valido: false` — asymmetric error handling in one module | documented on the field, pointing at `enDominio` as the flag to read |
+| 11 | `k` computed twice, in `constanteCapsula` and again inside `fraccionLiberada`, so the two could silently diverge | `fraccionLiberada` now calls `constanteCapsula`; one copy |
+| 12 | `const m` inside the Thomas solver shadowed the `m: Molecula` parameter of `simular` | renamed `pivote` |
+| 13 | A `Float64Array` was allocated per time step inside the inner loop — about 94 MB of churn in the mesh-convergence run at 1440 cells × 8192 steps | double-buffered, allocated twice total |
+| 14 | `liberacion` had no domain guard where `difusion` has `DOMINIO` and `enDominio`, though the ranges are documented | `DOMINIO_PARTICULA` and `enDominioParticula` added, informative, mirroring `difusion` |
+| 15 | The `a <= 0 \|\| a >= 1` guard in `reservaCubierta` is unreachable, since `cubiertaValida` clamps the shell to 0.45·r | kept and labelled a defensive invariant against a future change to that clamp, rather than deleted or left looking live |
+| 16 | `perfil` clamped `r` to 1e-3 at the centre instead of taking the limit — a silent approximation near the core | `sin(nπr)/(πr)` factored out, which tends to `n` as `r → 0`, so the centre comes from the analytic limit |
+
+### Evidence that the physics did not move
+
+Fixes 11, 12, 13, 15 and 16 touch code that runs in every check, so the risk was a silent numerical
+shift. The regenerated `resultados/verificacion.md` differs from the previous freeze's in exactly
+two lines: the run stamp, and the rewritten lag-time row. Every other recorded figure — the 0.010 %
+steady-state error, the 6.8e-13 mass balance, orders 2.04 and 0.99, the 43 % dermal share, the
+`h = R/3` minimum at 33.33 nm, the 0.53 % short-time profile deviation — is byte-identical. The
+worst deviation in the new lag check is 0.003 %.
+
 ---
 
-*Generated during the Bloque 0 freeze, 2026-12-09. Any change to a path listed as frozen in §2
-requires a new freeze and a new tag; this file should not be edited to describe a later state.*
+*Generated during the Bloque 0 freeze, 2026-12-09; re-frozen 2026-12-17 after the code audit.
+Any change to a path listed as frozen in §2 requires a new freeze and a new tag. This file may be
+rewritten to describe a later freeze **only** as a deliberate supersession that names the freeze it
+replaces, as §1 does — never edited so that it silently describes a state it does not. Each
+superseded record stays byte-exact at its own tag.*

@@ -1,5 +1,5 @@
 /**
- * src/lib/difusion.ts — modelo educativo de absorción de una molécula a través de la piel.
+ * src/difusion.ts — modelo educativo de absorción de una molécula a través de la piel.
  *
  * NO es un modelo clínico. Usa relaciones clásicas y publicadas para que el comportamiento
  * cualitativo (y el orden de magnitud) sea correcto:
@@ -9,7 +9,10 @@
  *  - Partición estrato córneo/agua: K_sc = (P_oct)^0.7  (aprox. clásica, p. ej. Raykar et al. 1988)
  *  - Resistencia de las capas acuosas (epidermis viable): kp_aq ≈ 2.5 / √MW cm/h
  *      (Cleek & Bunge 1993, Pharm. Res. 10:497–506)
- *  - Regla de los 500 Da: Bos & Meinardi (2000), Exp. Dermatol. 9:165–169
+ *  - Contexto, NO implementado: la regla de los 500 Da (Bos & Meinardi 2000,
+ *    Exp. Dermatol. 9:165–169) explica por qué el ejemplo del hialurónico no penetra,
+ *    pero el modelo no la aplica como regla: el tope de masa es DOMINIO.mwMax = 1000 Da
+ *    y la caída la produce el término −0.0061·M de Potts y Guy.
  *  - Solubilidad en agua (tope de la concentración del vehículo): ecuación general de
  *    solubilidad, Ran & Yalkowsky (2001), J. Chem. Inf. Comput. Sci. 41:354–357,
  *      log S [mol/L] = 0.5 − logP   (sin el término de punto de fusión: cota superior)
@@ -100,7 +103,15 @@ export type Parametros = {
   kSc: number;     // partición estrato córneo / agua
   dSc: number;     // µm²/h
   dAq: number;     // µm²/h
-  latencia: number; // h, tiempo de latencia del estrato córneo (h²/6D)
+  /**
+   * Tiempo de latencia del estrato córneo, h. Se evalúa como h²/6D, pero OJO con leer de ahí
+   * una dependencia cuadrática: dSc se deriva hacia atrás de kpSc como kpSc·h/kSc, así que la
+   * h del numerador se cancela y la latencia escala LINEAL con el grosor del córneo. Duplicar
+   * el córneo duplica la latencia; no la cuadruplica. Medido en la propia librería.
+   * Vale Infinity cuando kpSc cae por debajo de lo representable (masas grandes): en ese caso
+   * enDominio es false, que es la bandera que hay que mirar.
+   */
+  latencia: number;
   cVehiculo: number; // mg/mL disueltos en el vehículo: min(nominal, solubilidad)
   saturado: boolean; // true si la solubilidad limita la concentración
 };
@@ -108,7 +119,17 @@ export type Parametros = {
 /** Concentración nominal del vehículo: 1 % = 10 mg/mL. */
 export const CONC_NOMINAL = 10;
 
-/** Solubilidad en agua estimada, mg/mL (= g/L), por la ecuación general de solubilidad. */
+/**
+ * Solubilidad en agua estimada, mg/mL (= g/L), por la ecuación general de solubilidad:
+ * log10 S [mol/L] = 0.5 − logP, y luego × MW para pasar de mol/L a g/L.
+ *
+ * NO está acotada físicamente y no debe leerse como cota superior de la solubilidad medida.
+ * Sin el término de punto de fusión, lo que calcula es la solubilidad del soluto líquido
+ * hipotético, y para moléculas muy hidrofílicas se dispara: la urea da 24 467 mg/mL, o sea
+ * 24.5 g/mL, por encima de la densidad del agua, contra ~1 080 mg/mL medidos. Adentro del
+ * modelo es inofensivo porque cVehiculo toma min(CONC_NOMINAL, S), pero quien la llame
+ * directo tiene que saberlo.
+ */
 export function solubilidad(m: Molecula): number {
   exigirMolecula(m);
   return 10 ** (0.5 - m.logP) * m.mw;
@@ -124,7 +145,12 @@ export function parametros(m: Molecula, fisiologia: Fisiologia = FISIOLOGIA): Pa
   const kSc = 10 ** (0.7 * logP);
   // kp = K·D/h  →  D = kp·h/K   (kp en µm/h)
   const dSc = (kpSc * UM_POR_CM * fisiologia.grosor.sc) / kSc;
-  const dAq = kpAq * UM_POR_CM * fisiologia.grosor.ve; // K = 1 en capas acuosas
+  // K = 1 en capas acuosas. OJO: grosor.ve NO entra en la resistencia acuosa (rAq = 1/kpAq,
+  // con kpAq de Cleek y Bunge), pero sí fija dAq, y de ahí salen λ = √(D/kcl) y la conductancia
+  // dérmica. El efecto neto queda INVERTIDO respecto a la intuición: una epidermis viable más
+  // gruesa da más dAq, λ mayor, una dermis que estorba menos y por tanto MÁS flujo.
+  // Medido con ibuprofeno: h_ve 50→200 µm sube el flujo de 1.771 a 2.227 µg/cm²/h.
+  const dAq = kpAq * UM_POR_CM * fisiologia.grosor.ve;
   const latencia = fisiologia.grosor.sc ** 2 / (6 * dSc);
   const sol = solubilidad({ mw, logP });
   const cVehiculo = Math.min(CONC_NOMINAL, sol);
@@ -263,7 +289,10 @@ export function simular(
     di[i] = cap[i] / dtReal + G[i] + G[i + 1] + kcl[i] * cap[i];
   }
 
+  // Doble búfer: antes se asignaba un Float64Array por paso de tiempo, que en la prueba de
+  // convergencia de malla (1440 celdas × 8192 pasos) eran ~94 MB de basura.
   let a = new Float64Array(N);
+  let nuevo = new Float64Array(N);
   const rhs = new Float64Array(N), cp = new Float64Array(N), dp = new Float64Array(N);
   const escala = concMgMl * 1000 / UM_POR_CM; // (concentración relativa · µm) → µg/cm²
 
@@ -287,18 +316,21 @@ export function simular(
       cp[0] = up[0] / di[0];
       dp[0] = rhs[0] / di[0];
       for (let i = 1; i < N; i++) {
-        const m = di[i] - lo[i] * cp[i - 1];
-        cp[i] = up[i] / m;
-        dp[i] = (rhs[i] - lo[i] * dp[i - 1]) / m;
+        // `pivote`, no `m`: dentro de simular(m: Molecula, ...) una `m` aquí ensombrecía
+        // la molécula del argumento.
+        const pivote = di[i] - lo[i] * cp[i - 1];
+        cp[i] = up[i] / pivote;
+        dp[i] = (rhs[i] - lo[i] * dp[i - 1]) / pivote;
       }
-      const nuevo = new Float64Array(N);
       nuevo[N - 1] = dp[N - 1];
       for (let i = N - 2; i >= 0; i--) nuevo[i] = dp[i] - cp[i] * nuevo[i + 1];
       // Depuración capilar y entrada por la superficie, acumuladas en este mismo paso
       // y sobre el estado recién calculado: misma discretización que resuelve el sistema.
       for (let i = 0; i < N; i++) acumulada += kcl[i] * cap[i] * nuevo[i] * dtReal;
       entrada += G[0] * (1 - nuevo[0]) * dtReal;
+      const anterior = a;
       a = nuevo;
+      nuevo = anterior;
     }
     guardar(f * (horas / fotogramas));
   }

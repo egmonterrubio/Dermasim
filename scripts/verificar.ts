@@ -1,8 +1,8 @@
 /**
  * scripts/verificar.ts — comprobaciones numéricas de los dos modelos del lab.
  *
- * Corre el mismo código que corre en el navegador (src/lib/difusion.ts y
- * src/lib/liberacion.ts) y compara sus resultados contra soluciones analíticas,
+ * Corre el mismo código que corre en el navegador (src/difusion.ts y
+ * src/liberacion.ts) y compara sus resultados contra soluciones analíticas,
  * contra el balance de masa y contra sí mismo al refinar la malla y el paso de tiempo.
  *
  * Uso:  node --experimental-strip-types scripts/verificar.ts
@@ -275,34 +275,51 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   });
 }
 
-// 6. Tiempo de latencia numérico contra h²/6D.
+// 6. Tiempo de latencia numérico contra h²/6D, en todas las moléculas del dominio.
+//    Antes corría sobre una sola molécula escrita a mano y aceptaba cualquier valor por
+//    debajo de 6·latAna + 1, una banda de 6.5× que no habría detectado una regresión.
 {
-  const m = { mw: 194.19, logP: -0.07 };
-  const p = parametros(m);
-  const horas = 240, fot = 2400;
-  const r = simular(m, horas, fot);
-  const dt = horas / fot;
-  // Recta del tramo estacionario (últimas 24 h) extrapolada al eje del tiempo
-  const i2 = fot, i1 = fot - Math.round(24 / dt);
-  const pend = (r.sistemica[i2] - r.sistemica[i1]) / (r.t[i2] - r.t[i1]);
-  const latNum = r.t[i2] - r.sistemica[i2] / pend;
-  const latAna = p.latencia;
-  // La latencia numérica incluye el llenado de la epidermis y la dermis, así que es mayor
+  // Razones latencia numérica / analítica registradas con la malla y el paso de la página.
+  // Son referencia de REGRESIÓN, no una predicción: cada una depende de cómo se reparte la
+  // molécula entre capas. Si NODOS o dtMax cambian, hay que volver a registrarlas a mano.
+  const REFERENCIA: Record<string, number> = {
+    urea: 2.5378, cafeina: 1.2697, nicotina: 1.4668, ibuprofeno: 2.3575, testosterona: 1.3764,
+  };
+  const horas = 240, fot = 2400, dt = horas / fot;
+  const casos = MOLECULAS.filter(enDominio).map((m) => {
+    const p = parametros(m);
+    const r = simular(m, horas, fot);
+    // Recta del tramo estacionario (últimas 24 h) extrapolada al eje del tiempo
+    const i2 = fot, i1 = fot - Math.round(24 / dt);
+    const pend = (r.sistemica[i2] - r.sistemica[i1]) / (r.t[i2] - r.t[i1]);
+    const latNum = r.t[i2] - r.sistemica[i2] / pend;
+    const razon = latNum / p.latencia;
+    const ref = REFERENCIA[m.id];
+    const desvio = Math.abs(razon / ref - 1);
+    return {
+      id: m.id, latNum, latAna: p.latencia, razon, desvio,
+      // La latencia numérica incluye el llenado de epidermis y dermis, así que es mayor.
+      ok: fin(latNum, p.latencia, razon, ref) && latNum > p.latencia && razon < 3 && desvio < 0.02,
+    };
+  });
+  const peor = casos.reduce((w, c) => (c.desvio > w.desvio ? c : w), casos[0]);
+  const rMin = Math.min(...casos.map((c) => c.razon));
+  const rMax = Math.max(...casos.map((c) => c.razon));
   pruebas.push({
     id: "piel-latencia",
     modelo: "piel",
-    pasa: fin(latNum, latAna) && latNum > latAna && latNum < 6 * latAna + 1,
+    pasa: casos.length === 5 && casos.every((c) => c.ok),
     es: {
-      que: "Tiempo de latencia leído de la curva de absorción",
-      contra: "h²/6D del estrato córneo",
-      medida: `${num(latNum, 2)} h contra ${num(latAna, 2)} h analíticas del estrato córneo solo`,
-      tolerancia: "del mismo orden; la diferencia es el llenado de epidermis y dermis",
+      que: "Tiempo de latencia leído de la curva, en las cinco moléculas del dominio",
+      contra: "h²/6D del estrato córneo, y las razones registradas",
+      medida: `razones de ${num(rMin, 2)} a ${num(rMax, 2)}; la más alejada de su referencia es ${peor.id}, a ${pct(peor.desvio, 3)}`,
+      tolerancia: "mayor que la analítica en las cinco, razón bajo 3, y cada razón a menos de 2 % de la registrada",
     },
     en: {
-      que: "Lag time read off the absorption curve",
-      contra: "h²/6D for the stratum corneum",
-      medida: `${num(latNum, 2)} h against ${num(latAna, 2)} h analytic for the stratum corneum alone`,
-      tolerancia: "same order; the gap is epidermis and dermis filling up",
+      que: "Lag time read off the curve, for the five in-domain molecules",
+      contra: "h²/6D for the stratum corneum, and the recorded ratios",
+      medida: `ratios from ${num(rMin, 2)} to ${num(rMax, 2)}; furthest from its reference is ${nm(peor.id)}, by ${pct(peor.desvio, 3)}`,
+      tolerancia: "above the analytic value for all five, ratio under 3, and each ratio within 2 % of the recorded one",
     },
   });
 }

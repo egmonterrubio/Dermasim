@@ -1,5 +1,5 @@
 /**
- * src/lib/liberacion.ts — modelo educativo de liberación de un fármaco desde una nanopartícula.
+ * src/liberacion.ts — modelo educativo de liberación de un fármaco desde una nanopartícula.
  *
  * Dos arquitecturas clásicas (Siepmann & Siepmann 2012, J. Control. Release 161:351–362):
  *
@@ -20,6 +20,19 @@
 
 export type Arquitectura = "capsula" | "matriz";
 
+/**
+ * Dominio en el que estos modelos tienen sentido, el mismo que documenta la metodología.
+ * Es informativo, igual que DOMINIO en difusion.ts: las funciones aceptan cualquier valor
+ * finito y positivo, y es quien llama el que decide qué hacer con enDominioParticula.
+ * Los límites son una convención explícita de este modelo, no una frontera medida.
+ */
+export const DOMINIO_PARTICULA = {
+  diametroNmMin: 20,
+  diametroNmMax: 2000,
+  logDMin: -18,
+  logDMax: -13,
+} as const;
+
 export type Particula = {
   arquitectura: Arquitectura;
   diametroNm: number;
@@ -39,6 +52,16 @@ function exigirParticula(p: Particula): void {
   if (p.arquitectura === "capsula") {
     exigir(Number.isFinite(p.cubiertaNm) && p.cubiertaNm >= 0, `el grosor de la cubierta debe ser finito y no negativo (recibido ${p.cubiertaNm})`);
   }
+}
+
+export function enDominioParticula(p: Particula): boolean {
+  return (
+    Number.isFinite(p.diametroNm) && Number.isFinite(p.logD) &&
+    p.diametroNm >= DOMINIO_PARTICULA.diametroNmMin &&
+    p.diametroNm <= DOMINIO_PARTICULA.diametroNmMax &&
+    p.logD >= DOMINIO_PARTICULA.logDMin &&
+    p.logD <= DOMINIO_PARTICULA.logDMax
+  );
 }
 
 const NM_POR_CM = 1e7;
@@ -71,6 +94,8 @@ export function cubiertaValida(p: Particula): number {
 export function reservaCubierta(p: Particula): number {
   exigirParticula(p);
   const a = 1 - cubiertaValida(p) / (p.diametroNm / 2);
+  // Hoy es inalcanzable: cubiertaValida acota la cubierta a 0.45·r, así que a ≥ 0.55.
+  // Se queda como invariante defensiva por si ese tope cambia, no como rama viva.
   if (a <= 0 || a >= 1) return Infinity;
   const cubierta = ((3 * a) / (1 - a)) * (1 / 6 - (a * a) / 2 + a ** 3 / 3);
   return cubierta / a ** 3;
@@ -111,10 +136,8 @@ export function fraccionLiberada(p: Particula, tH: number): number {
   const R = p.diametroNm / 2 / NM_POR_CM; // cm
   const t = tH * S_POR_H;
   if (p.arquitectura === "capsula") {
-    const h = cubiertaValida(p) / NM_POR_CM;
-    const a = R - h;
-    const k = (3 * D * R) / (a * a * h);
-    return 1 - Math.exp(-k * t);
+    // Una sola copia de k, en constanteCapsula (1/h), para que no puedan separarse.
+    return 1 - Math.exp(-constanteCapsula(p) * tH);
   }
   return fraccionMatriz((D * t) / (R * R));
 }
@@ -177,14 +200,17 @@ export function perfil(p: Particula, tH: number, rRel: number): number {
   if (tau <= 0) return 1;
   // Tiempos muy cortos: solo se agota una capa delgada junto a la superficie (aprox. plana)
   if (tau < 2e-3) return erf((1 - rRel) / (2 * Math.sqrt(tau)));
-  const r = Math.max(rRel, 1e-3);
+  // Se factoriza sin(nπr)/(πr), que tiende a n cuando r → 0. Así el centro sale del límite
+  // analítico y no de recortar r a 1e-3, que era una aproximación silenciosa.
+  const pr = Math.PI * rRel;
   let s = 0;
   for (let n = 1; n <= 80; n++) {
     const e = Math.exp(-n * n * Math.PI * Math.PI * tau);
     if (e < 1e-9) break;
-    s += ((n % 2 === 0 ? 1 : -1) / n) * Math.sin(n * Math.PI * r) * e;
+    const sinc = pr === 0 ? n : Math.sin(n * pr) / pr;
+    s += ((n % 2 === 0 ? 1 : -1) / n) * sinc * e;
   }
-  return Math.min(1, Math.max(0, -(2 / (Math.PI * r)) * s));
+  return Math.min(1, Math.max(0, -2 * s));
 }
 
 /** Función error (Abramowitz y Stegun 7.1.26), suficiente para animar. */

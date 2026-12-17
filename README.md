@@ -84,12 +84,13 @@ simular(ibuprofeno, 24, 240);    // 24 h of exposure in 240 frames
 ```
 
 ```ts
-import { fraccionLiberada, reservaCubierta } from "dermasim/liberacion";
+import { fraccionLiberada, reservaCubierta, enDominioParticula } from "dermasim/liberacion";
 
 const capsula = { arquitectura: "capsula", diametroNm: 200, cubiertaNm: 15, logD: -16 } as const;
 
 fraccionLiberada(capsula, 24);   // fraction released at 24 h
 reservaCubierta(capsula);        // drug held in the shell / drug held in the core
+enDominioParticula(capsula);     // true if R and D sit inside the documented ranges
 ```
 
 Both models are also reachable as namespaces from the root, which keeps it obvious which
@@ -248,12 +249,12 @@ Full tables for all five molecules in [`resultados/verificacion.md`](resultados/
 | Symbol | Value | Unit | Source |
 |---|---|---|---|
 | $h_{sc}$ | 15 | µm | Within the 11–18 µm measured by Sandby-Møller et al. (2003) across body sites |
-| $h_{ve}$ | 100 | µm | Idealised; **above** the 57–82 µm of Sandby-Møller and the ~70 µm of Wang et al. (2023). Dropping it to 70 µm moves the flux by under 7 % |
+| $h_{ve}$ | 100 | µm | Idealised; **above** the 57–82 µm of Sandby-Møller and the ~70 µm of Wang et al. (2023). Dropping it to 70 µm moves the flux by under 7 % — **downwards**, see Limitations |
 | $h_{dermis}$ | 400 | µm | **Not** the anatomical dermis (1–4 mm): the depth of superficial dermis in the domain, with a no-flux bottom |
 | $k_{cl}$ | 3 | h⁻¹ | Within the 0.32–5.0 h⁻¹ reported by Kretsos et al. (2008) |
 | $k_{p,sc}$ | correlation | cm/h | Potts & Guy (1992) |
 | $k_{p,aq}$ | correlation | cm/h | Cleek & Bunge (1993) |
-| $S$ | correlation | mg/mL | Ran & Yalkowsky (2001), **without** the melting-point term |
+| $S$ | correlation | mg/mL | Ran & Yalkowsky (2001), **without** the melting-point term, so it is a liquid-state estimate and not a bound on measured solubility |
 | $\Delta t$ | 0.01 | h | Chosen by convergence |
 
 ## Limitations
@@ -262,6 +263,14 @@ The skin model does not include ionization with pH, metabolism in the skin, the 
 through follicles and glands, differences between body sites and between people, what a real
 formulation does, or pharmacokinetics once the molecule reaches the blood. It therefore
 underestimates small polar molecules such as urea.
+
+Two consequences of predicting the transport parameters instead of measuring them are worth
+knowing before reading anything into a sensitivity sweep. **The lag time scales linearly with
+stratum corneum thickness, not quadratically**, because $D_{sc}$ is derived backwards from
+$k_{p,sc}$ and the $h$ cancels. And **a thicker viable epidermis gives a higher flux**, because
+$h_{ve}$ sets $D_{aq}$ and therefore how little the dermis impedes transport, while never entering
+the aqueous resistance itself. Both are worked through with numbers in
+[`docs/metodologia.md`](docs/metodologia.md).
 
 The release model does not include polymer erosion or swelling, undissolved drug, a boundary layer
 or saturation in the surrounding medium, polydispersity, or any interaction with tissue.

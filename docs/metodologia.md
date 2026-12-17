@@ -78,16 +78,54 @@ and the no-flux bottom does govern the answer.
 Observed convergence: **order 2.04 in space**, **order 0.99 in time** — second order from the
 centred finite volumes, first order from implicit Euler, both as theory requires.
 
+### The lag time scales linearly with stratum corneum thickness, not quadratically
+
+The reported lag is evaluated as $h^2/6D$, but reading a quadratic dependence into that is a
+mistake. $D_{sc}$ is not independent: it is derived backwards from the permeability as
+$D_{sc} = k_{p,sc}h_{sc}/K_{sc}$, so the $h$ in the numerator cancels against the $D$ in the
+denominator and
+
+$$t_{lag} = \frac{h_{sc}^2}{6D_{sc}} = \frac{h_{sc}K_{sc}}{6\,k_{p,sc}}$$
+
+which is **linear** in $h_{sc}$. Doubling the stratum corneum doubles the lag; it does not
+quadruple it. Measured in the library: 7.5, 15, 30 and 60 µm give 0.960, 1.920, 3.839 and
+7.678 h for caffeine, a factor of exactly 2.000 per doubling.
+
+This follows from the parameters being predicted rather than measured, and it is the price of
+deriving $D$ from $k_p$. A model with independently measured $D$ and $K$ would not have it.
+
 ### Parameters
 
 | Symbol | Value | Unit | Source and standing |
 |---|---|---|---|
 | $h_{sc}$ | 15 | µm | Within the 11.0–18.3 µm Sandby-Møller et al. measured by biopsy in 71 volunteers, depending on body site. |
-| $h_{ve}$ | 100 | µm | Idealised. **Above** the 56.6–81.5 µm of Sandby-Møller and the ~70 µm of Wang et al. Dropping it to 70 µm moves the flux by under 7 % for the most sensitive molecule. Note that $D_{aq}$ is derived from this thickness, so it sets the diffusivity of the watery layers and of the dermis, not the permeability, which comes from Cleek & Bunge. |
+| $h_{ve}$ | 100 | µm | Idealised. **Above** the 56.6–81.5 µm of Sandby-Møller and the ~70 µm of Wang et al. Dropping it to 70 µm moves the flux by under 7 % for the most sensitive molecule. $D_{aq}$ is derived from this thickness, so it sets the diffusivity of the watery layers and of the dermis, not the permeability, which comes from Cleek & Bunge. **Its net effect runs backwards** — see below. |
 | $h_{dermis}$ | 400 | µm | **Not the anatomical thickness of the dermis**, which runs 1–4 mm. It is the depth of superficial dermis that enters the calculation, with a no-flux bottom. Justified by the sensitivity analysis, not by anatomy. |
 | $k_{cl}$ | 3 | h⁻¹ | Within the 0.32–5.04 h⁻¹ implied by the 0.9–14 ×10⁻⁴ s⁻¹ Kretsos et al. obtained from dermal concentration profiles. |
 | $C$ nominal | 10 | mg/mL | Vehicle at 1 %. A model choice. |
 | $\Delta t$ | 0.01 | h | Chosen by convergence. |
+
+### A thicker viable epidermis gives a *higher* flux
+
+The thickness $h_{ve}$ does not enter the aqueous resistance at all: that is $1/k_{p,aq}$, with
+$k_{p,aq}$ taken from Cleek & Bunge. What it does set is $D_{aq} = k_{p,aq}h_{ve}$, and through it
+$\lambda=\sqrt{D_{aq}/k_{cl}}$ and the dermal conductance
+$g_{dermis}=\sqrt{D_{aq}k_{cl}}\tanh(L/\lambda)$. A thicker viable epidermis therefore raises
+$D_{aq}$, lengthens $\lambda$, and leaves the dermis contributing *less* resistance.
+
+Measured with ibuprofen, varying only $h_{ve}$:
+
+| $h_{ve}$ | Dermis share of resistance | Flux (µg/cm²/h) |
+|---|---|---|
+| 50 µm | 50.5 % | 1.771 |
+| 70 µm | 46.8 % | 1.904 |
+| 100 µm | 43.2 % | 2.031 |
+| 200 µm | 37.8 % | 2.227 |
+
+Physically one expects a thicker layer to impede transport. Here it does the opposite, and the
+aqueous resistance itself never moves. This is the same artefact as the lag time above — a
+consequence of deriving diffusivities from permeabilities instead of measuring them — and it means
+a sensitivity sweep over $h_{ve}$ does not measure what it appears to measure.
 
 ### How far the correlations reach
 
@@ -104,8 +142,12 @@ exactly the ones where the deeper layers matter.
 
 $$\log_{10} S = 0.5 - 0.01(T_m - 25) - \log P$$
 
-Leaving out the middle term makes the estimate an upper bound: for a crystalline solid the real
-solubility is lower, and so is the flux.
+Leaving out the middle term gives an **approximate liquid-state solubility estimate**: what the
+truncated form computes is the solubility of the hypothetical liquid solute. It is above what the
+*full* correlation would give for any solute melting above 25 °C, but it does **not** bound the
+*measured* solubility from above, because the correlation carries its own uncertainty. For urea the
+estimate reaches 24 467 mg/mL — above the density of water, against roughly 1 080 mg/mL measured.
+Inside the model this is harmless, since the vehicle concentration takes min(nominal, S).
 
 **log P is that of the neutral species.** For an ionizable molecule a substantial fraction is
 charged at physiological pH and permeates far less. Ibuprofen, with a pKa near 4.4, is treated
