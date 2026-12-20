@@ -51,7 +51,8 @@
   "scripts": {
     "build": "tsc",
     "verificar": "node scripts/verificar.mjs",
-    "prepublishOnly": "npm run build && npm run verificar"
+    "prepublishOnly": "npm run build && npm run verificar && npm run coherencia",
+    "coherencia": "node scripts/coherencia.mjs"
   },
   "devDependencies": {
     "typescript": "~5.9.3"

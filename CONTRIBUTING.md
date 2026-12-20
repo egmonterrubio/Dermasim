@@ -60,3 +60,29 @@ make that they could not before. The open items in that category are filed as is
 Code, comments and commit messages are in Spanish; the README, the documentation and the
 verification output are in English, because that is where the readers are. Either language is
 fine in issues and pull requests.
+
+## Cutting a release
+
+`CITATION.cff` carries the **version** DOI, not the concept DOI. That is what makes a citation of
+this software reproducible, and in exchange it has to be updated on every release. The order
+below matters, because the version DOI does not exist until the deposit does.
+
+1. Bump `version` in `package.json` and in `CITATION.cff`, and set `date-released`.
+2. Commit, tag the commit, and push the branch and the tag.
+3. Publish a GitHub Release from that tag. Zenodo mints the version DOI from it.
+4. Put that DOI in `CITATION.cff` twice: the top-level `doi`, and the `value` of the first
+   `identifiers` entry. Update that entry's `description` to name the new version.
+5. Update the citation example in `README.md` — the version in parentheses and the DOI.
+6. `npm publish`. `prepublishOnly` runs the build, the verification suite, and `npm run
+   coherencia`, which refuses to publish if any of the above disagree.
+
+Step 4's `description` is the guard. The version DOI itself cannot be checked automatically:
+nothing in the repository knows what Zenodo will mint. But the description has to name the
+version being published, so the previous release's DOI cannot survive a version bump without
+someone editing the line it sits on.
+
+Two consequences worth expecting rather than debugging. The archived copy on Zenodo will not
+contain the DOI that deposit mints — a deposit cannot contain its own identifier, the same way
+the tagged commit cannot contain its own SHA; see `BASELINE.md` §3.4. And `npm publish` run from
+the wrong directory fails with a message about the package being private, which is the `private`
+flag in a sibling project doing its job, not a problem with this one.
