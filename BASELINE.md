@@ -30,7 +30,7 @@ traceable to its own commit.
 | Tag | `baseline-prometheus-2026-12-17` |
 | Package version | 2.2.0 |
 | Concept DOI | [10.5281/zenodo.24946357](https://doi.org/10.5281/zenodo.24946357) |
-| Version DOI | `v2.2.0`'s Zenodo version DOI — see §3.4 |
+| Version DOI | [10.5281/zenodo.25458716](https://doi.org/10.5281/zenodo.25458716) |
 | Frozen on | 2026-12-17 |
 | Supersedes | the freeze of 2026-12-09, tag `baseline-prometheus-2026-12-09`, package version 2.1.0 |
 
@@ -192,9 +192,9 @@ record its version DOI.
 The precise identifier of the frozen state is still not the DOI but the tagged commit together with
 the hashes in §3.3. The DOI provides the citable archival deposit; the hashes provide the exactness.
 
-> **To be filled in:** `v2.2.0`'s version DOI, from its Zenodo deposit page. The concept DOI in §1
-> is not a substitute — it resolves to whatever version is latest, which will drift away from this
-> freeze.
+> `v2.2.0`'s version DOI is [10.5281/zenodo.25458716](https://doi.org/10.5281/zenodo.25458716),
+> deposited 2026-12-20. The concept DOI in §1 is not a substitute — it resolves to whatever version
+> is latest, which will drift away from this freeze.
 
 ### 3.5 Procedure from a clean clone
 
