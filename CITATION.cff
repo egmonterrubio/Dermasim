@@ -6,8 +6,11 @@ authors:
   - family-names: "Gonzalez Monterrubio"
     given-names: "Enrique"
     orcid: "https://orcid.org/0000-0001-5225-3358"
-doi: 10.5281/zenodo.24946357
+doi: 10.5281/zenodo.25458716
 identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25458716
+    description: "Version DOI: this release, 2.2.0"
   - type: doi
     value: 10.5281/zenodo.24946357
     description: "Concept DOI: always resolves to the latest version"

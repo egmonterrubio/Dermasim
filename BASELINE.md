@@ -181,8 +181,8 @@ EOF
 
 ### 3.4 Version DOI
 
-`CITATION.cff` records only the concept DOI, which always resolves to the latest version. A freeze
-needs a reference to a specific deposit.
+`CITATION.cff` records both: the version DOI as its primary identifier, matching the version it
+declares, and the concept DOI beside it. A freeze needs a reference to a specific deposit.
 
 **This freeze needs its own deposit.** The reasoning that let the previous freeze reuse `v2.1.0`'s
 DOI — that the frozen scientific surface was byte-identical — no longer applies: `src/`,
@@ -195,6 +195,11 @@ the hashes in §3.3. The DOI provides the citable archival deposit; the hashes p
 > `v2.2.0`'s version DOI is [10.5281/zenodo.25458716](https://doi.org/10.5281/zenodo.25458716),
 > deposited 2026-12-20. The concept DOI in §1 is not a substitute — it resolves to whatever version
 > is latest, which will drift away from this freeze.
+
+The archived snapshot at that DOI does **not** contain this line, and that is expected rather than
+an incomplete release. A deposit cannot contain the identifier the deposit mints, for the same
+reason the tagged commit cannot contain its own SHA (§1). The version DOI is recorded here, in the
+repository, once the deposit exists; the frozen copy on Zenodo carries the unfilled placeholder.
 
 ### 3.5 Procedure from a clean clone
 
