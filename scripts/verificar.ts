@@ -350,6 +350,64 @@ const KCL = 3; // 1/h, la depuración capilar que usa el modelo
   });
 }
 
+// 7b. Rango físico de las difusividades, en cm²/s: guarda contra un deslizamiento de unidades.
+//
+// El modelo lleva dSc y dAq en µm²/h; la literatura reporta D en cm²/s. Entre las dos
+// convenciones de tiempo hay un factor de 3600, y ese es el modo de falla silencioso del campo:
+// un D leído con la unidad equivocada no rompe nada, produce números plausibles y se propaga
+// sin avisar. El corrigendum de Ellison et al. 2020 (Toxicology in Vitro 71:105050,
+// DOI 10.1016/j.tiv.2020.105050) existe exactamente por eso, y el propio corrigendum cita unas
+// unidades en cm²/s y otras en cm²/h en el mismo párrafo.
+//
+// Las bandas son anchas a propósito: dejan más de 15× de margen por abajo y 29× por arriba
+// frente a los valores de hoy, así que un cambio legítimo de parámetros no las toca, pero un
+// factor de 3600 en cualquier dirección sí. La referencia dura es la difusión de una molécula
+// pequeña en agua libre, ~1e-5 cm²/s: el estrato córneo, que es una barrera lipídica, tiene
+// que quedar muy por debajo, y las capas acuosas pueden acercarse sin pasarla.
+//
+// OJO con el sentido de la comprobación: esto NO valida los valores contra medición. Los dSc
+// del modelo salen de Potts–Guy hacia atrás (D = kp·h/K) y caen uno o dos órdenes por debajo
+// de los medidos por Ellison en estrato córneo, que los propios autores reconocen altos frente
+// a la literatura. Lo que se comprueba aquí es la coherencia dimensional, no el acuerdo.
+const CM2_S_POR_UM2_H = 1e-8 / 3600;
+const D_SC_MIN = 1e-12, D_SC_MAX = 1e-8; // cm²/s, estrato córneo
+const D_AQ_MIN = 1e-8, D_AQ_MAX = 1e-5;  // cm²/s, capas acuosas; el tope es el agua libre
+{
+  const scMax = peorCaso(), scMin = peorCaso("min");
+  const aqMax = peorCaso(), aqMin = peorCaso("min");
+  let todas = true, n = 0;
+  for (const m of MOLECULAS) {
+    if (!enDominio(m)) continue; // fuera del dominio dSc vale 0: no hay rango que comprobar
+    n++;
+    const p = parametros(m);
+    const dSc = p.dSc * CM2_S_POR_UM2_H;
+    const dAq = p.dAq * CM2_S_POR_UM2_H;
+    scMax.ver(dSc, m.id); scMin.ver(dSc, m.id);
+    aqMax.ver(dAq, m.id); aqMin.ver(dAq, m.id);
+    if (!(fin(dSc, dAq) && dSc > D_SC_MIN && dSc < D_SC_MAX && dAq > D_AQ_MIN && dAq < D_AQ_MAX)) {
+      todas = false;
+    }
+  }
+  const ex = (x: number) => (Number.isFinite(x) ? x.toExponential(1) : "no finito");
+  pruebas.push({
+    id: "piel-difusividad",
+    modelo: "piel",
+    pasa: n === 5 && todas && fin(scMax.valor, scMin.valor, aqMax.valor, aqMin.valor),
+    es: {
+      que: "Difusividades del modelo convertidas a cm²/s, en las cinco moléculas del dominio",
+      contra: `bandas físicas: córneo ${ex(D_SC_MIN)}–${ex(D_SC_MAX)}, acuosas ${ex(D_AQ_MIN)}–${ex(D_AQ_MAX)}, con el agua libre (≈1e-5) como tope duro`,
+      medida: `córneo de ${ex(scMin.valor)} (${scMin.etiqueta}) a ${ex(scMax.valor)} (${scMax.etiqueta}); acuosas de ${ex(aqMin.valor)} a ${ex(aqMax.valor)}`,
+      tolerancia: "las cinco dentro de banda; con más de 15× de margen, solo un factor de 3600 las cruza",
+    },
+    en: {
+      que: "Model diffusivities converted to cm²/s, for the five in-domain molecules",
+      contra: `physical bands: corneum ${ex(D_SC_MIN)}–${ex(D_SC_MAX)}, watery ${ex(D_AQ_MIN)}–${ex(D_AQ_MAX)}, with free water (≈1e-5) as the hard ceiling`,
+      medida: `corneum from ${ex(scMin.valor)} (${nm(scMin.etiqueta)}) to ${ex(scMax.valor)} (${nm(scMax.etiqueta)}); watery from ${ex(aqMin.valor)} to ${ex(aqMax.valor)}`,
+      tolerancia: "all five in band; with over 15× of headroom, only a factor of 3600 crosses them",
+    },
+  });
+}
+
 /* ===================== Modelo de liberación ===================== */
 
 // 8. Cápsula: la liberación es de primer orden exacta.

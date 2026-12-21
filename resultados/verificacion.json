@@ -1,7 +1,7 @@
 {
-  "fecha": "2026-12-20",
-  "nodo": "v24.16.0",
-  "total": 16,
+  "fecha": "2026-12-21",
+  "nodo": "v22.24.0",
+  "total": 17,
   "sensibilidad": {
     "referencia": {
       "L": 400,
@@ -195,7 +195,7 @@
       }
     ]
   },
-  "pasan": 16,
+  "pasan": 17,
   "pruebas": [
     {
       "id": "piel-estacionario",
@@ -331,6 +331,23 @@
         "contra": "min(1 % nominal, solubility from the general equation)",
         "medida": "6 of 6 example molecules",
         "tolerancia": "all of them"
+      }
+    },
+    {
+      "id": "piel-difusividad",
+      "modelo": "piel",
+      "pasa": true,
+      "es": {
+        "que": "Difusividades del modelo convertidas a cm²/s, en las cinco moléculas del dominio",
+        "contra": "bandas físicas: córneo 1.0e-12–1.0e-8, acuosas 1.0e-8–1.0e-5, con el agua libre (≈1e-5) como tope duro",
+        "medida": "córneo de 1.6e-11 (testosterona) a 3.4e-10 (urea); acuosas de 4.1e-7 a 9.0e-7",
+        "tolerancia": "las cinco dentro de banda; con más de 15× de margen, solo un factor de 3600 las cruza"
+      },
+      "en": {
+        "que": "Model diffusivities converted to cm²/s, for the five in-domain molecules",
+        "contra": "physical bands: corneum 1.0e-12–1.0e-8, watery 1.0e-8–1.0e-5, with free water (≈1e-5) as the hard ceiling",
+        "medida": "corneum from 1.6e-11 (Testosterone) to 3.4e-10 (Urea); watery from 4.1e-7 to 9.0e-7",
+        "tolerancia": "all five in band; with over 15× of headroom, only a factor of 3600 crosses them"
       }
     },
     {

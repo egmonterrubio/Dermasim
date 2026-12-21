@@ -2,7 +2,7 @@
 
 # Verification and sensitivity results
 
-Run on 2026-12-20 with Node v24.16.0. 16 of 16 checks pass.
+Run on 2026-12-21 with Node v22.24.0. 17 of 17 checks pass.
 
 Verification is not validation: these checks show the equations are solved correctly, not that
 they describe a real person's skin well.
@@ -19,6 +19,7 @@ they describe a real person's skin well.
 | Time-stepping error left at the 0.01 h step the page uses | the same curve with a step 64 times finer | up to 1.46 % once absorption reaches 1 % of the total (Caffeine); 0.176 % past 10 %; 0.0033 % at 24 h | under 2 % along the useful curve and under 0.1 % at the 24 h readout | pass |
 | Lag time read off the curve, for the five in-domain molecules | h²/6D for the stratum corneum, and the recorded ratios | ratios from 1.27 to 2.54; furthest from its reference is Testosterone, by 0.003 % | above the analytic value for all five, ratio under 3, and each ratio within 2 % of the recorded one | pass |
 | Concentration available in the vehicle | min(1 % nominal, solubility from the general equation) | 6 of 6 example molecules | all of them | pass |
+| Model diffusivities converted to cm²/s, for the five in-domain molecules | physical bands: corneum 1.0e-12–1.0e-8, watery 1.0e-8–1.0e-5, with free water (≈1e-5) as the hard ceiling | corneum from 1.6e-11 (Testosterone) to 3.4e-10 (Urea); watery from 4.1e-7 to 9.0e-7 | all five in band; with over 15× of headroom, only a factor of 3600 crosses them | pass |
 | Nanocapsule curve at five times | 1 − exp(−kt) with k = 3DR/((R−h)²h) | largest deviation < 10⁻⁴ % | under 0.01 % | pass |
 | Shell thickness giving the slowest release, found by numerical search | h = R/3, the minimum of k from the derivative | 33.33 nm against 33.33 nm | within 1 % | pass |
 | Jump in the curve at τ = 10⁻³, where the code switches formulas | Crank series with 500 terms | gap < 10⁻⁴ % of the dose; the curve reads 10.40 % there | under 0.1 % of the dose | pass |

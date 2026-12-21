@@ -436,6 +436,7 @@ will test.
 | General solubility equation | Ran & Yalkowsky, *J Chem Inf Comput Sci* 2001;41(2):354–357 | UNVERIFIED | used **without** the melting-point term (§4.1, A8) |
 | Sphere release series, radial profile | Crank, *The Mathematics of Diffusion*, 2nd ed., 1975, eqs. 6.18 and 6.20 | UNVERIFIED | analytic, no experimental dependency |
 | Reservoir / matrix release framing | Siepmann & Siepmann, *J Control Release* 2012;161(2):351–362 | UNVERIFIED | review |
+| Measured `D` in skin — **not used** | Ellison et al., *Toxicol In Vitro* 2020;69:104990, with corrigendum 2021;71:105050 | **PRIMARY** (corrigendum, read 2026-12-21) | not an input to this model. Dermasim derives `D_sc = k_p,sc·h_sc / K_sc` from Potts–Guy, so no measured diffusivity enters anywhere. Recorded so that the absence is deliberate and legible: the corrigendum is a **units** correction — `D` is cm²/s in Figs. 5–7, supplemental Table 2 and supplemental Fig. 5, while the four corrected stratum-corneum values in the discussion are quoted in cm²/h, a factor of 3600 apart. Wiring measured `D` in later means resolving that first; `piel-difusividad` in the suite is the guard. |
 | `K_sc = P^0.7` | cited **only** in the header comment of `src/difusion.ts` as "aprox. clásica, p. ej. Raykar et al. 1988"; hedged, and absent from both `docs/metodologia.md` and the README reference list | **UNTRACED** | unknown |
 
 The last row is the one to resolve first. The exponent sits directly on the partition coefficient —
